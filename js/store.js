@@ -649,6 +649,7 @@ const Store = {
     // Sync to Supabase
     const tableMap = {
       [STORAGE_KEYS.PROJECTS]: 'projects',
+      [STORAGE_KEYS.PRODUCTS]: 'products',
       [STORAGE_KEYS.CLIENTS]: 'clients',
       [STORAGE_KEYS.EMPLOYEES]: 'employees',
       [STORAGE_KEYS.DOCUMENTS]: 'documents',
@@ -675,6 +676,7 @@ const Store = {
 
       const tableMap = {
         [STORAGE_KEYS.PROJECTS]: 'projects',
+        [STORAGE_KEYS.PRODUCTS]: 'products',
         [STORAGE_KEYS.CLIENTS]: 'clients',
         [STORAGE_KEYS.EMPLOYEES]: 'employees',
         [STORAGE_KEYS.DOCUMENTS]: 'documents',
@@ -700,6 +702,7 @@ const Store = {
 
     const tableMap = {
       [STORAGE_KEYS.PROJECTS]: 'projects',
+      [STORAGE_KEYS.PRODUCTS]: 'products',
       [STORAGE_KEYS.CLIENTS]: 'clients',
       [STORAGE_KEYS.EMPLOYEES]: 'employees',
       [STORAGE_KEYS.DOCUMENTS]: 'documents',

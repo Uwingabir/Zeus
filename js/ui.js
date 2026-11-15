@@ -638,15 +638,20 @@ const UI = {
                 </div>
 
                 <div>
-                  <div class="flex items-center justify-between text-xs mb-1.5">
-                    <span class="font-medium text-indigo-400 flex items-center gap-1.5">
-                      <span class="status-dot status-dot-indigo"></span>
-                      ${product.stage}
-                    </span>
-                    <span class="text-slate-400 font-mono">${product.progress}%</span>
-                  </div>
-                  <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                    <div class="bg-gradient-to-r from-indigo-500 to-indigo-400 h-1.5 rounded-full transition-width" style="width: ${product.progress}%"></div>
+                  <div onclick="UI.openUpdateProductProgressModal('${product.id}')" class="cursor-pointer group p-1.5 -mx-1.5 rounded-xl hover:bg-slate-800/60 transition-colors" title="Click to manually update progress (e.g. 10%, 20%)">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-medium text-indigo-400 flex items-center gap-1.5">
+                        <span class="status-dot status-dot-indigo"></span>
+                        ${product.stage}
+                      </span>
+                      <span class="text-slate-400 font-mono group-hover:text-indigo-400 transition-colors flex items-center gap-1">
+                        ${product.progress}%
+                        <i data-lucide="edit-3" class="w-2.5 h-2.5 text-slate-500 group-hover:text-indigo-400 opacity-60 group-hover:opacity-100"></i>
+                      </span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden ring-1 ring-slate-700/40">
+                      <div class="bg-gradient-to-r from-indigo-500 to-indigo-400 h-1.5 rounded-full transition-width" style="width: ${product.progress}%"></div>
+                    </div>
                   </div>
 
                   <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
@@ -1176,19 +1181,29 @@ const UI = {
                       </span>
                     </td>
                     <td class="py-4 px-4">
-                      <div class="flex items-center gap-2">
-                        <div class="w-24 bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                          <div class="bg-indigo-500 h-1.5 rounded-full" style="width: ${p.completion}%"></div>
+                      <button 
+                        type="button"
+                        onclick="UI.openUpdateProjectProgressModal('${p.id}')"
+                        class="flex items-center gap-2 group cursor-pointer p-1.5 -ml-1.5 rounded-xl hover:bg-slate-800/80 border border-transparent hover:border-indigo-500/40 transition-all"
+                        title="Click to manually update progress (e.g. 10%, 20%, 50%)">
+                        <div class="w-20 sm:w-24 bg-slate-800 rounded-full h-2 overflow-hidden ring-1 ring-slate-700/60">
+                          <div class="bg-gradient-to-r from-indigo-500 to-indigo-400 h-2 rounded-full transition-all" style="width: ${p.completion}%"></div>
                         </div>
-                        <span class="text-xs font-mono text-slate-400">${p.completion}%</span>
-                      </div>
+                        <span class="text-xs font-mono font-bold text-slate-300 group-hover:text-indigo-400 transition-colors flex items-center gap-1">
+                          ${p.completion}%
+                          <i data-lucide="edit-3" class="w-3 h-3 text-slate-500 group-hover:text-indigo-400 opacity-60 group-hover:opacity-100"></i>
+                        </span>
+                      </button>
                     </td>
                     <td class="py-4 px-4 font-mono text-slate-300">${p.budget}</td>
                     <td class="py-4 px-4 text-slate-400 text-xs">${p.deadline}</td>
                     <td class="py-4 px-4 text-slate-300">${Security.sanitize(p.lead)}</td>
                     <td class="py-4 px-4 text-right">
-                      <div class="flex items-center justify-end gap-2">
-                        <button onclick="UI.advanceProjectStage('${p.id}')" class="p-1.5 rounded-lg text-indigo-400 hover:bg-slate-800" title="Advance Stage">
+                      <div class="flex items-center justify-end gap-1.5">
+                        <button onclick="UI.openUpdateProjectProgressModal('${p.id}')" class="p-1.5 rounded-lg text-indigo-400 hover:bg-slate-800" title="Manually Update Progress %">
+                          <i data-lucide="percent" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="UI.advanceProjectStage('${p.id}')" class="p-1.5 rounded-lg text-emerald-400 hover:bg-slate-800" title="Advance Stage">
                           <i data-lucide="chevrons-right" class="w-4 h-4"></i>
                         </button>
                         <button onclick="UI.deleteProject('${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800" title="Delete Project">
@@ -1980,9 +1995,36 @@ const UI = {
             <input required type="date" name="deadline" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm">
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Lead Architect / Manager</label>
-          <input required name="lead" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. Alexandre N.">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Lead Architect / Manager</label>
+            <input required name="lead" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. Alexandre N.">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-300">Initial Progress</label>
+              <span id="new-proj-progress-display" class="text-xs font-mono font-bold text-indigo-400">10%</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input 
+                id="new-proj-slider"
+                type="range" 
+                min="0" 
+                max="100" 
+                value="10" 
+                oninput="document.getElementById('new-proj-number').value = this.value; document.getElementById('new-proj-progress-display').textContent = this.value + '%';"
+                class="flex-1 accent-indigo-500 h-2 bg-slate-950 rounded-lg cursor-pointer">
+              <input 
+                id="new-proj-number"
+                name="completion" 
+                type="number" 
+                min="0" 
+                max="100" 
+                value="10" 
+                oninput="let v = Math.min(100, Math.max(0, parseInt(this.value, 10) || 0)); document.getElementById('new-proj-slider').value = v; document.getElementById('new-proj-progress-display').textContent = v + '%';"
+                class="w-16 px-2 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-center text-xs font-bold focus:border-indigo-500 focus:outline-none">
+            </div>
+          </div>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs mt-4">
           Save Project
@@ -1994,19 +2036,20 @@ const UI = {
   handleAddProjectSubmit(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
+    const completion = Math.min(100, Math.max(0, parseInt(fd.get('completion'), 10) || 0));
     Store.addItem(STORAGE_KEYS.PROJECTS, {
       name: fd.get('name'),
       client: fd.get('client'),
       stage: fd.get('stage'),
-      status: 'In Progress',
+      status: completion === 100 ? 'Completed' : 'In Progress',
       budget: fd.get('budget'),
       deadline: fd.get('deadline'),
       lead: fd.get('lead'),
       priority: 'High',
-      completion: 10
+      completion: completion
     });
     this.closeGenericModal();
-    this.showToast('Project registered successfully in database!', 'success');
+    this.showToast(`Project registered successfully with ${completion}% initial progress!`, 'success');
     this.render();
   },
 
@@ -2482,6 +2525,199 @@ const UI = {
     Store.addAllowedDomain(input.value.trim());
     this.closeGenericModal();
     this.showToast('Company domain added to whitelist!', 'success');
+    this.render();
+  },
+
+  openUpdateProjectProgressModal(id) {
+    const projects = Store.getProjects();
+    const proj = projects.find(p => p.id === id);
+    if (!proj) return;
+
+    const current = proj.completion || 0;
+
+    this.openGenericModal(`Update Progress: ${Security.sanitize(proj.name)}`, `
+      <form id="generic-form" onsubmit="UI.handleUpdateProjectProgressSubmit(event, '${proj.id}')" class="space-y-5">
+        <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
+          <span>Client: <strong class="text-white">${Security.sanitize(proj.client)}</strong></span>
+          <span>Stage: <span class="font-mono text-indigo-400">${proj.stage}</span></span>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold text-slate-300">Manual Progress Percentage</label>
+            <span id="modal-progress-display" class="text-lg font-mono font-extrabold text-indigo-400">${current}%</span>
+          </div>
+
+          <!-- Synchronized Slider & Direct Number Input -->
+          <div class="flex items-center gap-3">
+            <input 
+              id="progress-slider"
+              type="range" 
+              min="0" 
+              max="100" 
+              step="1"
+              value="${current}" 
+              oninput="document.getElementById('progress-number').value = this.value; document.getElementById('modal-progress-display').textContent = this.value + '%';"
+              class="flex-1 accent-indigo-500 h-2 bg-slate-950 rounded-lg cursor-pointer">
+            <div class="relative w-24">
+              <input 
+                id="progress-number"
+                type="number" 
+                min="0" 
+                max="100" 
+                value="${current}" 
+                oninput="let v = Math.min(100, Math.max(0, parseInt(this.value, 10) || 0)); document.getElementById('progress-slider').value = v; document.getElementById('modal-progress-display').textContent = v + '%';"
+                class="w-full pr-7 pl-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono font-bold text-center text-sm focus:border-indigo-500 focus:outline-none">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-mono font-bold">%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Preset Percentage Chips (including 10%, 20%, 35%, 50%, etc.) -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Quick Presets (1-Click):</label>
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+            ${[0, 10, 20, 35, 50, 75, 90, 100].map(pct => `
+              <button 
+                type="button" 
+                onclick="document.getElementById('progress-slider').value = ${pct}; document.getElementById('progress-number').value = ${pct}; document.getElementById('modal-progress-display').textContent = '${pct}%';"
+                class="py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-all ${
+                  pct === current 
+                    ? 'bg-indigo-600 text-white shadow-sm ring-1 ring-indigo-400' 
+                    : 'bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                }">
+                ${pct}%
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Associated Lifecycle Stage</label>
+          <select name="stage" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <option value="Ideation" ${proj.stage === 'Ideation' ? 'selected' : ''}>Ideation (0% - 15%)</option>
+            <option value="Planning" ${proj.stage === 'Planning' ? 'selected' : ''}>Planning (15% - 35%)</option>
+            <option value="Development" ${proj.stage === 'Development' ? 'selected' : ''}>Development (35% - 75%)</option>
+            <option value="QA & Testing" ${proj.stage === 'QA & Testing' ? 'selected' : ''}>QA & Testing (75% - 95%)</option>
+            <option value="Live Production" ${proj.stage === 'Live Production' ? 'selected' : ''}>Live Production (100%)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2">
+          <i data-lucide="check" class="w-4 h-4"></i> Save Progress
+        </button>
+      </form>
+    `);
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  },
+
+  async handleUpdateProjectProgressSubmit(e, id) {
+    e.preventDefault();
+    const numInput = document.getElementById('progress-number');
+    const stageSelect = e.target.elements['stage'];
+    const newProgress = Math.min(100, Math.max(0, parseInt(numInput.value, 10) || 0));
+    let stage = stageSelect ? stageSelect.value : null;
+
+    if (newProgress === 100 && (!stage || stage === 'Ideation' || stage === 'Planning' || stage === 'Development')) {
+      stage = 'Live Production';
+    }
+
+    const updatedFields = {
+      completion: newProgress,
+      status: newProgress === 100 ? 'Completed' : 'In Progress'
+    };
+    if (stage) updatedFields.stage = stage;
+
+    await Store.updateItem(STORAGE_KEYS.PROJECTS, id, updatedFields);
+    SupabaseDB.logAudit('PROJECT_PROGRESS_UPDATED', Auth.getCurrentUser()?.email || 'System', `Project progress manually set to ${newProgress}%`);
+    this.closeGenericModal();
+    this.showToast(`Project progress manually updated to ${newProgress}%!`, 'success');
+    this.render();
+  },
+
+  openUpdateProductProgressModal(id) {
+    const products = Store.getProducts();
+    const product = products.find(p => p.id === id);
+    if (!product) return;
+
+    const current = product.progress || 0;
+
+    this.openGenericModal(`Update Product Progress: ${Security.sanitize(product.name)}`, `
+      <form id="generic-form" onsubmit="UI.handleUpdateProductProgressSubmit(event, '${product.id}')" class="space-y-5">
+        <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
+          <span>Category: <strong class="text-white">${Security.sanitize(product.category)}</strong></span>
+          <span>Version: <span class="font-mono text-indigo-400">${product.version}</span></span>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold text-slate-300">Manual Progress Percentage</label>
+            <span id="modal-product-progress-display" class="text-lg font-mono font-extrabold text-indigo-400">${current}%</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <input 
+              id="product-progress-slider"
+              type="range" 
+              min="0" 
+              max="100" 
+              step="1"
+              value="${current}" 
+              oninput="document.getElementById('product-progress-number').value = this.value; document.getElementById('modal-product-progress-display').textContent = this.value + '%';"
+              class="flex-1 accent-indigo-500 h-2 bg-slate-950 rounded-lg cursor-pointer">
+            <div class="relative w-24">
+              <input 
+                id="product-progress-number"
+                type="number" 
+                min="0" 
+                max="100" 
+                value="${current}" 
+                oninput="let v = Math.min(100, Math.max(0, parseInt(this.value, 10) || 0)); document.getElementById('product-progress-slider').value = v; document.getElementById('modal-product-progress-display').textContent = v + '%';"
+                class="w-full pr-7 pl-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono font-bold text-center text-sm focus:border-indigo-500 focus:outline-none">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-mono font-bold">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Quick Presets (1-Click):</label>
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+            ${[0, 10, 20, 35, 50, 60, 75, 100].map(pct => `
+              <button 
+                type="button" 
+                onclick="document.getElementById('product-progress-slider').value = ${pct}; document.getElementById('product-progress-number').value = ${pct}; document.getElementById('modal-product-progress-display').textContent = '${pct}%';"
+                class="py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-all ${
+                  pct === current 
+                    ? 'bg-indigo-600 text-white shadow-sm ring-1 ring-indigo-400' 
+                    : 'bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                }">
+                ${pct}%
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2">
+          <i data-lucide="check" class="w-4 h-4"></i> Save Progress
+        </button>
+      </form>
+    `);
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  },
+
+  async handleUpdateProductProgressSubmit(e, id) {
+    e.preventDefault();
+    const numInput = document.getElementById('product-progress-number');
+    const newProgress = Math.min(100, Math.max(0, parseInt(numInput.value, 10) || 0));
+
+    await Store.updateItem(STORAGE_KEYS.PRODUCTS, id, { progress: newProgress });
+    SupabaseDB.logAudit('PRODUCT_PROGRESS_UPDATED', Auth.getCurrentUser()?.email || 'System', `Product progress manually set to ${newProgress}%`);
+    this.closeGenericModal();
+    this.showToast(`Product progress manually updated to ${newProgress}%!`, 'success');
     this.render();
   },
 

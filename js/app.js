@@ -17,6 +17,7 @@ const App = {
     { id: 'users', label: 'Manage Users & Roles', category: 'Navigation', icon: 'user-check', action: () => UI.navigate('users') },
     { id: 'supabase-settings', label: 'Configure Supabase Cloud Database', category: 'Database', icon: 'database', action: () => UI.openSupabaseModal() },
     { id: 'add-project', label: 'Create New Project', category: 'Quick Action', icon: 'plus-circle', action: () => UI.openAddProjectModal() },
+    { id: 'update-progress', label: 'Update Project Progress Manually (10%, 20%, etc.)', category: 'Quick Action', icon: 'percent', action: () => { const prjs = Store.getProjects(); if (prjs.length) UI.openUpdateProjectProgressModal(prjs[0].id); else UI.showToast('No projects available', 'info'); } },
     { id: 'add-client', label: 'Register New Enterprise Client', category: 'Quick Action', icon: 'plus-circle', action: () => UI.openAddClientModal() },
     { id: 'add-employee', label: 'Add Person Record', category: 'Quick Action', icon: 'user-plus', action: () => UI.openAddEmployeeModal() },
     { id: 'lock-vault', label: 'Lock Security Vault', category: 'Security', icon: 'lock', action: () => { Security.lock(); UI.render(); } },

@@ -37,6 +37,12 @@
 ### 5. Removed Demo Data Resets
 - Cleaned up demo reset buttons from the interface for a genuine production operational feel.
 
+### 6. Manual Progress Tracking (10%, 20%, Custom %)
+- **Interactive Progress Controls**: Projects and Products progress percentages can now be manually adjusted anytime by clicking the progress bar or the `%` button.
+- **1-Click Quick Presets**: Instant chips for `0%`, `10%`, `20%`, `35%`, `50%`, `75%`, `90%`, and `100%`.
+- **Synchronized Slider & Direct Input**: Drag the slider or type any exact number (e.g. 10%, 20%) with automatic status synchronization.
+- **Initial Progress Configuration**: Specify starting progress percentage directly when registering new projects.
+
 ---
 
 ## 🚀 Connecting Your Supabase Database
