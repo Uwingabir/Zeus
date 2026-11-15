@@ -83,6 +83,70 @@ const App = {
         tabBtnReg.className = 'flex-1 py-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white flex items-center justify-center gap-1.5';
       }
     }
+
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  },
+
+  handleRoleSelectChange(val) {
+    const customBox = document.getElementById('custom-role-container');
+    const customInput = document.getElementById('reg-custom-role');
+    if (val === '__CUSTOM__') {
+      if (customBox) customBox.classList.remove('hidden');
+      if (customInput) {
+        customInput.required = true;
+        customInput.focus();
+      }
+    } else {
+      if (customBox) customBox.classList.add('hidden');
+      if (customInput) {
+        customInput.required = false;
+        customInput.value = '';
+      }
+    }
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  },
+
+  getRegisterRole() {
+    const roleSelect = document.getElementById('reg-role-select');
+    const customRoleInput = document.getElementById('reg-custom-role');
+    if (roleSelect && roleSelect.value === '__CUSTOM__') {
+      return (customRoleInput?.value || '').trim();
+    }
+    return roleSelect ? (roleSelect.value || '').trim() : (document.getElementById('reg-role')?.value || '').trim();
+  },
+
+  handleRegEmailInput(email) {
+    if (!email || !email.includes('@')) return;
+    const clean = email.trim().toLowerCase();
+    const boardMember = Auth.getBoardMember(clean);
+    if (boardMember) {
+      const nameInput = document.getElementById('reg-name');
+      const roleSelect = document.getElementById('reg-role-select');
+      const deptSelect = document.getElementById('reg-department');
+      if (nameInput && !nameInput.value) {
+        nameInput.value = boardMember.name;
+      }
+      if (roleSelect && (!roleSelect.value || roleSelect.value === '')) {
+        // Find matching option or set value
+        const opts = Array.from(roleSelect.options);
+        const match = opts.find(o => o.value.toLowerCase() === boardMember.role.toLowerCase() || boardMember.role.toLowerCase().includes(o.value.toLowerCase()));
+        if (match) {
+          roleSelect.value = match.value;
+        } else {
+          roleSelect.value = '__CUSTOM__';
+          this.handleRoleSelectChange('__CUSTOM__');
+          const customInput = document.getElementById('reg-custom-role');
+          if (customInput) customInput.value = boardMember.role;
+        }
+      }
+      if (deptSelect && boardMember.department) {
+        deptSelect.value = boardMember.department;
+      }
+    }
   },
 
   bindEvents() {
@@ -93,7 +157,7 @@ const App = {
         e.preventDefault();
         const name = document.getElementById('reg-name')?.value;
         const email = document.getElementById('reg-email')?.value;
-        const role = document.getElementById('reg-role')?.value;
+        const role = this.getRegisterRole();
         const department = document.getElementById('reg-department')?.value;
         const password = document.getElementById('reg-password')?.value;
         const confirmPassword = document.getElementById('reg-confirm-password')?.value;
@@ -103,6 +167,16 @@ const App = {
 
         if (errEl) errEl.classList.add('hidden');
         if (succEl) succEl.classList.add('hidden');
+
+        if (!role) {
+          if (errEl) {
+            errEl.textContent = 'Please specify your official role in the company.';
+            errEl.classList.remove('hidden');
+          }
+          const roleSelect = document.getElementById('reg-role-select');
+          if (roleSelect) roleSelect.focus();
+          return;
+        }
 
         const res = await Auth.register({ name, email, password, confirmPassword, role, department });
         if (res.success) {

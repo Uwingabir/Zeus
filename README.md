@@ -8,6 +8,7 @@
 
 ### 1. Official Domari Labs Board Member Governance
 - **Strict Board Registry Enforcement**: Restricted exclusively to the official board members: *Athanase Abayo*, *Elyse Niyimenya*, *Mukarwema Alice*, *Caline Uwingabire*, and *Elissa*.
+- **Role Specification on Sign Up**: When creating an account, users explicitly specify their designated company role (e.g., Executive Director, Managing Director, Operations Director, Governance Director, Strategic Director, CTO, CEO, or custom title).
 - **Domain Format**: Standardized on `@domarilabs.tech`. No outside or unauthorized emails are permitted.
 - **Dual-Verification Authentication**: Pre-configured with official board passwords (`Domari2003?.`, fallback `Bushe1957?.` for Athanase Abayo) alongside self-serve board account activation.
 - **Strong Password Defense**: Enforces minimum 8 characters with required alphanumeric complexity.

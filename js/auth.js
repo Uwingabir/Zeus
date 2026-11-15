@@ -127,10 +127,15 @@ const Auth = {
   async register({ name, email, password, confirmPassword, role, department }) {
     const trimmedEmail = (email || '').trim().toLowerCase();
     const trimmedName = (name || '').trim();
+    const trimmedRole = (role || '').trim();
 
     // 1. Basic validation
     if (!trimmedEmail || !password) {
       return { success: false, message: 'Please complete all required fields.' };
+    }
+
+    if (!trimmedRole) {
+      return { success: false, message: 'Please specify your official role in the company.' };
     }
 
     if (password !== confirmPassword) {
@@ -165,7 +170,7 @@ const Auth = {
       id: existingIndex !== -1 ? users[existingIndex].id : `usr-board-${Date.now()}`,
       name: trimmedName || boardMeta.name,
       email: trimmedEmail,
-      role: role || boardMeta.role,
+      role: trimmedRole,
       domain: 'domarilabs.tech',
       department: department || boardMeta.department,
       status: 'Active',
