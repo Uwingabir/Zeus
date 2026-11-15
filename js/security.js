@@ -118,6 +118,17 @@ const Security = {
     UI.openSecurityModal(targetView, onSuccess);
   },
 
+  // SHA-256 Cryptographic Hash Helper
+  async sha256(str) {
+    try {
+      const buffer = new TextEncoder().encode(str);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) {
+      return str;
+    }
+  },
+
   // --------------------------------------------------------------------------
   // CRYPTOGRAPHIC SUB-ROUTINES (Web Crypto API AES-GCM 256-bit)
   // --------------------------------------------------------------------------

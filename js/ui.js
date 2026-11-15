@@ -2115,7 +2115,7 @@ const UI = {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Email / Contact</label>
-            <input name="email" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. eric@domari.com">
+            <input name="email" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. eric@domarilabs.tech">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Location / Engagement</label>
@@ -2379,34 +2379,48 @@ const UI = {
     this.render();
   },
 
+  quickSelectBoardMember(email, defaultPass = 'Domari2003?.') {
+    const emailInput = document.getElementById('login-email');
+    const passInput = document.getElementById('login-password');
+    if (emailInput) {
+      emailInput.value = email;
+      emailInput.focus();
+    }
+    if (passInput) {
+      passInput.value = defaultPass;
+    }
+    this.showToast(`Selected board account: ${email}`, 'info');
+  },
+
   openAddUserModal() {
-    this.openGenericModal('Add Authorized User', `
+    this.openGenericModal('Add Authorized Board Member', `
       <form id="generic-form" onsubmit="UI.handleAddUserSubmit(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
-          <input required name="name" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. Christian K.">
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Board Member Name</label>
+          <input required name="name" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. Caline Uwingabire">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Company Account Email</label>
-          <input required type="email" name="email" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="christian@domari.com or ikirezi or fraudshield">
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Official Domari Labs Email</label>
+          <input required type="email" name="email" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. caline@domarilabs.tech">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Role</label>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Board Role</label>
             <select name="role" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm">
-              <option value="Admin">Admin</option>
-              <option value="Manager">Manager</option>
-              <option value="Engineer">Engineer</option>
-              <option value="Viewer">Viewer</option>
+              <option value="Board Member & Executive Director">Board Member & Executive Director</option>
+              <option value="Board Member & Managing Director">Board Member & Managing Director</option>
+              <option value="Board Member & Governance Director">Board Member & Governance Director</option>
+              <option value="Board Member & Operations Director">Board Member & Operations Director</option>
+              <option value="Board Member & Strategic Director">Board Member & Strategic Director</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Department</label>
-            <input required name="department" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="Engineering">
+            <input required name="department" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" value="Board of Directors">
           </div>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs mt-4">
-          Grant User Access
+          Grant Board Member Access
         </button>
       </form>
     `);
@@ -2415,22 +2429,22 @@ const UI = {
   handleAddUserSubmit(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const email = fd.get('email');
+    const email = (fd.get('email') || '').trim().toLowerCase();
     if (!Auth.isCompanyEmail(email)) {
-      alert('Error: Email must be a company account (@domari, @ikirezi, @fraudshield, etc.)');
+      alert('Error: Only official Domari Labs Board Members (@domarilabs.tech) are authorized.');
       return;
     }
     Store.addItem(STORAGE_KEYS.USERS, {
       name: fd.get('name'),
       email: email,
       role: fd.get('role'),
-      domain: email.split('@')[1],
+      domain: 'domarilabs.tech',
       department: fd.get('department'),
       status: 'Active',
       lastLogin: 'Never'
     });
     this.closeGenericModal();
-    this.showToast('Authorized user access granted.', 'success');
+    this.showToast('Authorized board member access granted.', 'success');
     this.render();
   },
 

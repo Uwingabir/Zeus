@@ -19,25 +19,36 @@ CREATE TABLE IF NOT EXISTS public.company_domains (
 -- Seed initial authorized domains
 INSERT INTO public.company_domains (domain, company_name)
 VALUES 
+    ('domarilabs.tech', 'Domari Labs'),
     ('domari.com', 'Domari Technologies'),
     ('ikirezi.com', 'Ikirezi Ventures'),
     ('fraudshield.com', 'FraudShield AI')
 ON CONFLICT (domain) DO NOTHING;
 
--- 3. USERS TABLE
+-- 3. USERS TABLE (Official Domari Labs Board of Directors Registry)
 CREATE TABLE IF NOT EXISTS public.users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name VARCHAR(150) NOT NULL,
     email VARCHAR(150) UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    role VARCHAR(50) DEFAULT 'Team Member',
-    domain VARCHAR(100) NOT NULL,
-    department VARCHAR(100) DEFAULT 'Operations',
+    password_hash TEXT DEFAULT 'sha256_mock_hash',
+    role VARCHAR(100) DEFAULT 'Board Member',
+    domain VARCHAR(100) NOT NULL DEFAULT 'domarilabs.tech',
+    department VARCHAR(100) DEFAULT 'Board of Directors',
     status VARCHAR(50) DEFAULT 'Active',
     avatar TEXT,
     last_login TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Seed Official Domari Labs Board Members
+INSERT INTO public.users (name, email, role, domain, department, status)
+VALUES
+    ('Athanase Abayo', 'athanase@domarilabs.tech', 'Board Member & Executive Director', 'domarilabs.tech', 'Board of Directors', 'Active'),
+    ('Elyse Niyimenya', 'elyse@domarilabs.tech', 'Board Member & Managing Director', 'domarilabs.tech', 'Board of Directors', 'Active'),
+    ('Mukarwema Alice', 'alice@domarilabs.tech', 'Board Member & Governance Director', 'domarilabs.tech', 'Board of Directors', 'Active'),
+    ('Caline Uwingabire', 'caline@domarilabs.tech', 'Board Member & Operations Director', 'domarilabs.tech', 'Board of Directors', 'Active'),
+    ('Elissa', 'elissa@domarilabs.tech', 'Board Member & Strategic Director', 'domarilabs.tech', 'Board of Directors', 'Active')
+ON CONFLICT (email) DO NOTHING;
 
 -- 4. PROJECTS TABLE
 CREATE TABLE IF NOT EXISTS public.projects (

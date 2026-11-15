@@ -21,55 +21,68 @@ const STORAGE_KEYS = {
 };
 
 const DEFAULT_ALLOWED_DOMAINS = [
-  'domari.com',
+  'domarilabs.tech',
   'domari.rw',
-  'domari',
-  'ikirezi.com',
-  'ikirezi.rw',
-  'ikirezi',
-  'fraudshield.com',
-  'fraudshield.ai',
-  'fraudshield'
+  'domari.com'
 ];
 
-// Unified Initial Seed Data
+// Unified Initial Seed Data: Official Domari Labs Board of Directors
 const INITIAL_DATA = {
   users: [
     {
-      id: 'usr-1',
-      name: 'Alexandre Ndungutse',
-      email: 'alex@domari.com',
-      passwordHash: 'sha256_mock_hash',
-      role: 'Super Admin',
-      domain: 'domari.com',
-      department: 'Executive Management',
+      id: 'usr-board-1',
+      name: 'Athanase Abayo',
+      email: 'athanase@domarilabs.tech',
+      role: 'Board Member & Executive Director',
+      domain: 'domarilabs.tech',
+      department: 'Board of Directors',
       status: 'Active',
-      lastLogin: 'Just now',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80'
+      lastLogin: 'Active',
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80'
     },
     {
-      id: 'usr-2',
-      name: 'Sarah Uwase',
-      email: 'sarah@ikirezi.com',
-      passwordHash: 'sha256_mock_hash',
-      role: 'Project Director',
-      domain: 'ikirezi.com',
-      department: 'Product Delivery',
+      id: 'usr-board-2',
+      name: 'Elyse Niyimenya',
+      email: 'elyse@domarilabs.tech',
+      role: 'Board Member & Managing Director',
+      domain: 'domarilabs.tech',
+      department: 'Board of Directors',
       status: 'Active',
-      lastLogin: '2 hours ago',
+      lastLogin: 'Active',
+      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80'
+    },
+    {
+      id: 'usr-board-3',
+      name: 'Mukarwema Alice',
+      email: 'alice@domarilabs.tech',
+      role: 'Board Member & Governance Director',
+      domain: 'domarilabs.tech',
+      department: 'Board of Directors',
+      status: 'Active',
+      lastLogin: 'Active',
       avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120&auto=format&fit=crop&q=80'
     },
     {
-      id: 'usr-3',
-      name: 'David Mugisha',
-      email: 'david@fraudshield.com',
-      passwordHash: 'sha256_mock_hash',
-      role: 'Security Engineer',
-      domain: 'fraudshield.com',
-      department: 'Cybersecurity',
+      id: 'usr-board-4',
+      name: 'Caline Uwingabire',
+      email: 'caline@domarilabs.tech',
+      role: 'Board Member & Operations Director',
+      domain: 'domarilabs.tech',
+      department: 'Board of Directors',
       status: 'Active',
-      lastLogin: 'Yesterday',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80'
+      lastLogin: 'Active',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80'
+    },
+    {
+      id: 'usr-board-5',
+      name: 'Elissa',
+      email: 'elissa@domarilabs.tech',
+      role: 'Board Member & Strategic Director',
+      domain: 'domarilabs.tech',
+      department: 'Board of Directors',
+      status: 'Active',
+      lastLogin: 'Active',
+      avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=120&auto=format&fit=crop&q=80'
     }
   ],
 
@@ -82,7 +95,7 @@ const INITIAL_DATA = {
       name: 'Alexandre Ndungutse',
       role: 'Chief Technology Officer',
       department: 'Engineering',
-      email: 'alex@domari.com',
+      email: 'alex@domarilabs.tech',
       status: 'Active',
       timeWorkedTogether: 'Jan 2023 - Present (3+ years)',
       joinDate: '2023-01-15',
@@ -127,7 +140,7 @@ const INITIAL_DATA = {
       name: 'Diane Kalisa',
       role: 'Lead Full-Stack Engineer',
       department: 'Engineering',
-      email: 'diane@domari.com',
+      email: 'diane@domarilabs.tech',
       status: 'Active',
       timeWorkedTogether: 'Feb 2024 - Present (2 years)',
       joinDate: '2024-02-18',
@@ -507,11 +520,21 @@ const INITIAL_DATA = {
 // Data Store Object with Supabase Synchronization
 const Store = {
   init() {
-    if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+    const existingUsers = this.getUsers();
+    const hasDomariLabs = existingUsers && existingUsers.some(u => u.email && u.email.endsWith('@domarilabs.tech'));
+    if (!existingUsers || existingUsers.length === 0 || !hasDomariLabs) {
+      this.resetUsersToBoardMembers();
+    }
+    if (!localStorage.getItem(STORAGE_KEYS.EMPLOYEES)) {
       this.resetToDefaults();
     }
     // Attempt asynchronous background sync from Supabase if connected
     this.syncFromSupabase();
+  },
+
+  resetUsersToBoardMembers() {
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(INITIAL_DATA.users));
+    localStorage.setItem(STORAGE_KEYS.ALLOWED_DOMAINS, JSON.stringify(DEFAULT_ALLOWED_DOMAINS));
   },
 
   async syncFromSupabase() {

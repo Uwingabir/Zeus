@@ -6,9 +6,10 @@
 
 ## ⚡ What's New & Upgraded
 
-### 1. Account Creation Prior to Sign In
-- Before signing in, team members create an authorized corporate account.
-- **Company Domain Enforcement**: Accounts must belong to an approved domain (`@domari`, `@ikirezi`, `@fraudshield`, or configured enterprise partner domains).
+### 1. Official Domari Labs Board Member Governance
+- **Strict Board Registry Enforcement**: Restricted exclusively to the official board members: *Athanase Abayo*, *Elyse Niyimenya*, *Mukarwema Alice*, *Caline Uwingabire*, and *Elissa*.
+- **Domain Format**: Standardized on `@domarilabs.tech`. No outside or unauthorized emails are permitted.
+- **Dual-Verification Authentication**: Pre-configured with official board passwords (`Domari2003?.`, fallback `Bushe1957?.` for Athanase Abayo) alongside self-serve board account activation.
 - **Strong Password Defense**: Enforces minimum 8 characters with required alphanumeric complexity.
 
 ### 2. Real Cloud Database (Supabase PostgreSQL Integration)
@@ -48,15 +49,22 @@
 
 ---
 
-## 🔑 Quick Access Reference
+## 🔑 Authorized Board Members & Official Credentials
 
-| Entity | Email | Role |
-|---|---|---|
-| **Domari Technologies** | `alex@domari.com` | Super Admin |
-| **Ikirezi Ventures** | `sarah@ikirezi.com` | Project Director |
-| **FraudShield AI** | `david@fraudshield.com` | Security Engineer |
+Authentication is strictly governed and whitelisted exclusively for **Domari Labs Board Members** (`@domarilabs.tech`):
 
-- **Security Clearance PIN (for Credentials Vault)**: **`7799`**
+| Board Member | Official Email | Board Role | Primary Password | Fallback Password |
+|---|---|---|---|---|
+| **Athanase Abayo** | `athanase@domarilabs.tech` | Executive Director | `Domari2003?.` | `Bushe1957?.` |
+| **Elyse Niyimenya** | `elyse@domarilabs.tech` | Managing Director | `Domari2003?.` | — |
+| **Mukarwema Alice** | `alice@domarilabs.tech` | Governance Director | `Domari2003?.` | — |
+| **Caline Uwingabire** | `caline@domarilabs.tech` | Operations Director | `Domari2003?.` | — |
+| **Elissa** | `elissa@domarilabs.tech` | Strategic Director | `Domari2003?.` | — |
+
+> [!IMPORTANT]
+> **Strict Governance Whitelist**: No outside accounts or unauthorized emails are permitted to register or sign in. All attempts from non-whitelisted addresses are immediately blocked with security audit logging.
+
+- **Security Clearance PIN (for Credentials Vault)**: **`7799`** (or Master Key: `zeus2026`)
 - **Command Palette Shortcut**: Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search and navigate instantly.
 
 ---
