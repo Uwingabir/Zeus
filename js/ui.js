@@ -310,25 +310,23 @@ const UI = {
 
   // 1. LOGIN FORM RENDERER
   renderLoginForm() {
-    const allowed = Store.getAllowedDomains();
-    const domainsText = allowed.filter(d => !d.includes('.')).map(d => '@' + d).join(', ');
     const hintEl = document.getElementById('allowed-domains-hint');
     if (hintEl) {
-      hintEl.textContent = `Company accounts only: ${domainsText}`;
+      hintEl.textContent = 'Create your account with your authorized company email before signing in.';
     }
   },
 
-  // 2. SIDEBAR RENDERER (Employees now consolidated; no separate past-employees)
+  // 2. SIDEBAR RENDERER (Clean navigation without sidebar count numbers)
   renderSidebar(user) {
     const navItems = [
       { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
-      { id: 'projects', label: 'Projects', icon: 'folder-kanban', count: Store.getProjects().length },
-      { id: 'clients', label: 'Clients', icon: 'building-2', count: Store.getClients().length },
-      { id: 'employees', label: 'Employees & Alumni', icon: 'users', count: Store.getEmployees().length },
-      { id: 'documents', label: 'Important Documents', icon: 'file-text', count: Store.getDocuments().length },
-      { id: 'templates', label: 'Templates', icon: 'file-code', count: Store.getTemplates().length },
-      { id: 'internships', label: 'Internship', icon: 'graduation-cap', count: Store.getInternships().length },
-      { id: 'users', label: 'Users', icon: 'user-check', count: Store.getUsers().length }
+      { id: 'projects', label: 'Projects', icon: 'folder-kanban' },
+      { id: 'clients', label: 'Clients', icon: 'building-2' },
+      { id: 'employees', label: 'Employees & Alumni', icon: 'users' },
+      { id: 'documents', label: 'Important Documents', icon: 'file-text' },
+      { id: 'templates', label: 'Templates', icon: 'file-code' },
+      { id: 'internships', label: 'Internship', icon: 'graduation-cap' },
+      { id: 'users', label: 'Users', icon: 'user-check' }
     ];
 
     const restrictedNavItems = [
@@ -336,8 +334,7 @@ const UI = {
         id: 'credentials', 
         label: 'Credentials Vault', 
         icon: 'key-round', 
-        isRestricted: true,
-        count: Store.getCredentials().length 
+        isRestricted: true
       }
     ];
 
@@ -364,11 +361,6 @@ const UI = {
             <i data-lucide="${item.icon}" class="w-4 h-4"></i>
             <span>${item.label}</span>
           </div>
-          ${item.count !== undefined ? `
-            <span class="text-xs px-2 py-0.5 rounded-full ${
-              active ? 'bg-indigo-500/50 text-white' : 'bg-slate-800 text-slate-400'
-            }">${item.count}</span>
-          ` : ''}
         </button>
       `;
     });
@@ -400,9 +392,6 @@ const UI = {
             <i data-lucide="${isUnlocked ? 'unlock' : 'lock'}" class="w-3.5 h-3.5 ${
               isUnlocked ? 'text-emerald-400' : 'text-purple-400 opacity-60 group-hover:opacity-100'
             }"></i>
-            <span class="text-xs px-1.5 py-0.5 rounded-md ${
-              active ? 'bg-purple-700 text-white' : 'bg-slate-800 text-slate-400'
-            }">${item.count}</span>
           </div>
         </button>
       `;
@@ -502,12 +491,19 @@ const UI = {
 
     const activeCount = employees.filter(e => e.status === 'Active').length;
     const pastCount = employees.filter(e => e.status !== 'Active').length;
+    const inProdCount = projects.filter(p => p.stage === 'Live Production').length;
+    const inPipeCount = projects.filter(p => p.stage !== 'Live Production').length;
+    const totalBudgetNum = projects.reduce((sum, p) => {
+      const num = Number(String(p.budget || '').replace(/[^0-9.]/g, ''));
+      return sum + (isNaN(num) ? 0 : num);
+    }, 0);
+    const totalBudgetFormatted = totalBudgetNum.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
     return `
       <div class="space-y-8 animate-fade-in pb-12">
         <!-- 1. STATS ROW -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div class="p-5 rounded-3xl card-premium">
+          <div onclick="UI.navigate('projects')" class="p-5 rounded-3xl card-premium cursor-pointer">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Projects</span>
               <div class="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-400">
@@ -516,14 +512,11 @@ const UI = {
             </div>
             <div class="flex items-baseline gap-2">
               <span class="text-3xl font-extrabold text-white">${projects.length}</span>
-              <span class="text-xs font-semibold text-emerald-400 flex items-center bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                <i data-lucide="trending-up" class="w-3.5 h-3.5 mr-0.5"></i> +18% MoM
-              </span>
             </div>
-            <p class="text-xs text-slate-400 mt-2.5">Across Domari, Ikirezi & FraudShield</p>
+            <p class="text-xs text-slate-400 mt-2.5">Managed in system</p>
           </div>
 
-          <div class="p-5 rounded-3xl card-premium">
+          <div onclick="UI.navigate('clients')" class="p-5 rounded-3xl card-premium cursor-pointer">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Enterprise Clients</span>
               <div class="p-2.5 rounded-2xl bg-emerald-500/10 text-emerald-400">
@@ -532,14 +525,11 @@ const UI = {
             </div>
             <div class="flex items-baseline gap-2">
               <span class="text-3xl font-extrabold text-white">${clients.length}</span>
-              <span class="text-xs font-semibold text-emerald-400 flex items-center bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                <span class="status-dot status-dot-emerald mr-1.5"></span> 100% Active
-              </span>
             </div>
-            <p class="text-xs text-slate-400 mt-2.5">Banking, Telco & Energy leaders</p>
+            <p class="text-xs text-slate-400 mt-2.5">Registered client organizations</p>
           </div>
 
-          <div class="p-5 rounded-3xl card-premium">
+          <div onclick="UI.navigate('employees')" class="p-5 rounded-3xl card-premium cursor-pointer">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Workforce</span>
               <div class="p-2.5 rounded-2xl bg-purple-500/10 text-purple-400">
@@ -555,7 +545,7 @@ const UI = {
             <p class="text-xs text-slate-400 mt-2.5">Unified staff & historical collaborators</p>
           </div>
 
-          <div class="p-5 rounded-3xl card-premium">
+          <div onclick="UI.navigate('credentials')" class="p-5 rounded-3xl card-premium cursor-pointer">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Security Vault</span>
               <div class="p-2.5 rounded-2xl ${isUnlocked ? 'bg-emerald-500/10 text-emerald-400' : 'bg-purple-500/10 text-purple-400'}">
@@ -568,7 +558,7 @@ const UI = {
                 ${isUnlocked ? 'Vault Cleared' : 'AES-256 Protected'}
               </span>
             </div>
-            <p class="text-xs text-slate-400 mt-2.5">KMS, Database & Root keys</p>
+            <p class="text-xs text-slate-400 mt-2.5">Stored credentials & keys</p>
           </div>
         </div>
 
@@ -581,14 +571,19 @@ const UI = {
                   <i data-lucide="line-chart" class="w-4 h-4 text-indigo-400"></i>
                   Portfolio Delivery & Financial Trajectory
                 </h3>
-                <p class="text-xs text-slate-400 mt-0.5">Contract values and delivery velocity across quarters</p>
+                <p class="text-xs text-slate-400 mt-0.5">Live metrics calculated from projects you add</p>
               </div>
               <span class="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
-                Total Value: $1.43M
+                Total Budget: ${totalBudgetFormatted}
               </span>
             </div>
             <div class="h-64 w-full">
-              <canvas id="dashboard-trend-chart"></canvas>
+              ${projects.length === 0 ? `
+                <div class="h-full flex flex-col items-center justify-center text-center border border-dashed border-slate-800 rounded-2xl bg-slate-950/40 p-4">
+                  <p class="text-xs font-semibold text-slate-400">No project data yet</p>
+                  <p class="text-[11px] text-slate-500 mt-1">Add projects from the Projects section to see live analytics.</p>
+                </div>
+              ` : '<canvas id="dashboard-trend-chart"></canvas>'}
             </div>
           </div>
 
@@ -601,12 +596,16 @@ const UI = {
                 </h3>
               </div>
               <div class="h-48 w-full flex items-center justify-center">
-                <canvas id="dashboard-pie-chart"></canvas>
+                ${projects.length === 0 ? `
+                  <div class="h-full w-full flex flex-col items-center justify-center text-center border border-dashed border-slate-800 rounded-2xl bg-slate-950/40 p-4">
+                    <p class="text-xs font-semibold text-slate-400">No stages yet</p>
+                  </div>
+                ` : '<canvas id="dashboard-pie-chart"></canvas>'}
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2 text-xs text-slate-400 pt-3 border-t border-slate-800">
-              <div><strong class="text-white">4</strong> In Production</div>
-              <div><strong class="text-white">5</strong> Under Review</div>
+              <div><strong class="text-white">${inProdCount}</strong> Live Production</div>
+              <div><strong class="text-white">${inPipeCount}</strong> In Pipeline</div>
             </div>
           </div>
         </div>
@@ -619,22 +618,33 @@ const UI = {
                 <i data-lucide="layers" class="w-5 h-5 text-indigo-400"></i>
                 Products & Pipeline Stages
               </h3>
-              <p class="text-xs text-slate-400 mt-1">Lifecycle track across Ideation, Planning, Development, QA, and Live Production</p>
+              <p class="text-xs text-slate-400 mt-1">Add products from the system and update progress manually</p>
             </div>
-            <button onclick="UI.navigate('projects')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
-              View All Projects <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
+            <div class="flex items-center gap-3">
+              <button onclick="UI.openAddProductModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Product
+              </button>
+              <button onclick="UI.navigate('projects')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+                View All Projects <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
 
+          ${products.length === 0 ? `
+            <div class="p-8 rounded-2xl border border-dashed border-slate-800 bg-slate-950/40 text-center">
+              <p class="text-sm font-semibold text-slate-300">No products added yet</p>
+              <p class="text-xs text-slate-500 mt-1">Use the "Add Product" button above to register products from the system.</p>
+            </div>
+          ` : `
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             ${products.map(product => `
               <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-indigo-500/30 transition-all flex flex-col justify-between">
                 <div>
                   <div class="flex items-start justify-between gap-2 mb-2">
                     <h4 class="font-bold text-sm text-slate-100">${Security.sanitize(product.name)}</h4>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">${product.version}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">${Security.sanitize(product.version || 'v1.0')}</span>
                   </div>
-                  <p class="text-xs text-slate-400 line-clamp-2 mb-4">${Security.sanitize(product.description)}</p>
+                  <p class="text-xs text-slate-400 line-clamp-2 mb-4">${Security.sanitize(product.description || '')}</p>
                 </div>
 
                 <div>
@@ -642,7 +652,7 @@ const UI = {
                     <div class="flex items-center justify-between text-xs mb-1.5">
                       <span class="font-medium text-indigo-400 flex items-center gap-1.5">
                         <span class="status-dot status-dot-indigo"></span>
-                        ${product.stage}
+                        ${Security.sanitize(product.stage)}
                       </span>
                       <span class="text-slate-400 font-mono group-hover:text-indigo-400 transition-colors flex items-center gap-1">
                         ${product.progress}%
@@ -662,6 +672,7 @@ const UI = {
               </div>
             `).join('')}
           </div>
+          `}
         </div>
 
         <!-- 3. SPLIT ROW: RECENT CLIENTS & APPLICATIONS -->
@@ -825,7 +836,6 @@ const UI = {
                     class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all shadow-lg shadow-purple-600/20 flex items-center gap-2">
                     <i data-lucide="shield-check" class="w-4 h-4"></i> Unlock Credentials Vault
                   </button>
-                  <span class="text-[10px] text-slate-500 mt-2 font-mono">Default Clearance PIN: 7799</span>
                 </div>
               ` : `
                 <div class="space-y-3">
@@ -860,35 +870,45 @@ const UI = {
     `;
   },
 
-  // Initialize Interactive Charts
+  // Initialize Interactive Charts (computed dynamically from real project data)
   initDashboardCharts() {
+    const projects = Store.getProjects();
+    if (!projects.length) return;
+
     const trendCtx = document.getElementById('dashboard-trend-chart');
     if (trendCtx && window.Chart) {
       if (window._zeusTrendChart) window._zeusTrendChart.destroy();
+      const labels = projects.map(p => (p.name && p.name.length > 18 ? p.name.slice(0, 18) + '…' : (p.name || 'Project')));
+      const budgets = projects.map(p => {
+        const num = Number(String(p.budget || '').replace(/[^0-9.]/g, ''));
+        return isNaN(num) ? 0 : Math.round(num / 1000);
+      });
+      const completions = projects.map(p => Number(p.completion) || 0);
+
       window._zeusTrendChart = new Chart(trendCtx, {
         type: 'line',
         data: {
-          labels: ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026 (Est)', 'Q1 2027 (Proj)'],
+          labels,
           datasets: [
             {
-              label: 'Enterprise Contract Value ($k)',
-              data: [420, 680, 950, 1430, 1850],
+              label: 'Project Budget ($k)',
+              data: budgets,
               borderColor: '#6366f1',
               backgroundColor: 'rgba(99, 102, 241, 0.12)',
               fill: true,
-              tension: 0.4,
+              tension: 0.35,
               borderWidth: 2.5,
               pointBackgroundColor: '#6366f1',
               pointRadius: 4
             },
             {
-              label: 'Active Sprint Velocity (pts)',
-              data: [180, 290, 420, 580, 710],
+              label: 'Completion (%)',
+              data: completions,
               borderColor: '#10b981',
               backgroundColor: 'transparent',
               borderWidth: 2,
               borderDash: [5, 5],
-              tension: 0.4,
+              tension: 0.35,
               pointRadius: 3
             }
           ]
@@ -907,6 +927,7 @@ const UI = {
               ticks: { color: '#64748b', font: { size: 10 } }
             },
             y: {
+              beginAtZero: true,
               grid: { color: 'rgba(255, 255, 255, 0.05)' },
               ticks: { color: '#64748b', font: { size: 10 } }
             }
@@ -918,12 +939,18 @@ const UI = {
     const pieCtx = document.getElementById('dashboard-pie-chart');
     if (pieCtx && window.Chart) {
       if (window._zeusPieChart) window._zeusPieChart.destroy();
+      const stageCounts = [
+        projects.filter(p => p.stage === 'Live Production').length,
+        projects.filter(p => p.stage === 'QA & Testing').length,
+        projects.filter(p => p.stage === 'Development').length,
+        projects.filter(p => p.stage === 'Planning' || p.stage === 'Ideation').length
+      ];
       window._zeusPieChart = new Chart(pieCtx, {
         type: 'doughnut',
         data: {
-          labels: ['Live Production', 'QA & Testing', 'Development', 'Planning'],
+          labels: ['Live Production', 'QA & Testing', 'Development', 'Planning / Ideation'],
           datasets: [{
-            data: [35, 25, 25, 15],
+            data: stageCounts,
             backgroundColor: ['#10b981', '#6366f1', '#3b82f6', '#f59e0b'],
             borderWidth: 0
           }]
@@ -2422,29 +2449,81 @@ const UI = {
     this.render();
   },
 
-  quickSelectBoardMember(email, defaultPass = 'Domari2003?.') {
-    const emailInput = document.getElementById('login-email');
-    const passInput = document.getElementById('login-password');
-    if (emailInput) {
-      emailInput.value = email;
-      emailInput.focus();
-    }
-    if (passInput) {
-      passInput.value = defaultPass;
-    }
-    this.showToast(`Selected board account: ${email}`, 'info');
+  openAddProductModal() {
+    this.openGenericModal('Add Product', `
+      <form id="generic-form" onsubmit="UI.handleAddProductSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Product Name</label>
+          <input required name="name" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="Enter product name">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Stage</label>
+            <select name="stage" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm">
+              <option value="Ideation">Ideation</option>
+              <option value="Planning">Planning</option>
+              <option value="Development">Development</option>
+              <option value="QA & Testing">QA & Testing</option>
+              <option value="Live Production">Live Production</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Version</label>
+            <input name="version" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="v1.0.0" value="v1.0.0">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Product Lead</label>
+            <input required name="lead" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="Enter lead name">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Category</label>
+            <input required name="category" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="Core Platform">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Initial Progress (%)</label>
+          <input type="number" min="0" max="100" name="progress" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Description</label>
+          <textarea name="description" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="Brief overview of the product"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs mt-4">
+          Save Product
+        </button>
+      </form>
+    `);
+  },
+
+  handleAddProductSubmit(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    Store.addItem(STORAGE_KEYS.PRODUCTS, {
+      name: fd.get('name'),
+      stage: fd.get('stage'),
+      version: fd.get('version') || 'v1.0.0',
+      lead: fd.get('lead'),
+      category: fd.get('category'),
+      progress: Math.min(100, Math.max(0, Number(fd.get('progress')) || 0)),
+      description: fd.get('description') || ''
+    });
+    this.closeGenericModal();
+    this.showToast('Product added to system!', 'success');
+    this.render();
   },
 
   openAddUserModal() {
-    this.openGenericModal('Add Authorized Board Member', `
+    this.openGenericModal('Add Authorized Account', `
       <form id="generic-form" onsubmit="UI.handleAddUserSubmit(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Board Member Name</label>
-          <input required name="name" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. Caline Uwingabire">
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+          <input required name="name" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="Enter full name">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Official Domari Labs Email</label>
-          <input required type="email" name="email" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="e.g. caline@domarilabs.tech">
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Company Email</label>
+          <input required type="email" name="email" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm" placeholder="Enter company email">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>

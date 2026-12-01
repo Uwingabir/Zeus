@@ -23,16 +23,6 @@ interface SidebarProps {
   onNavigate: (view: ViewType) => void;
   currentUser: User | null;
   onLogout: () => void;
-  counts: {
-    projects: number;
-    clients: number;
-    employees: number;
-    documents: number;
-    templates: number;
-    internships: number;
-    credentials: number;
-    users: number;
-  };
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -40,19 +30,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   currentUser,
   onLogout,
-  counts,
 }) => {
   const isVaultUnlocked = Security.isUnlocked();
 
-  const navItems: { id: ViewType; label: string; icon: any; count?: number }[] = [
+  const navItems: { id: ViewType; label: string; icon: any }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'projects', label: 'Projects', icon: FolderKanban, count: counts.projects },
-    { id: 'clients', label: 'Clients', icon: Building2, count: counts.clients },
-    { id: 'employees', label: 'Employees & Alumni', icon: Users, count: counts.employees },
-    { id: 'documents', label: 'Important Documents', icon: FileText, count: counts.documents },
-    { id: 'templates', label: 'Templates', icon: FileCode, count: counts.templates },
-    { id: 'internships', label: 'Internships', icon: GraduationCap, count: counts.internships },
-    { id: 'users', label: 'Users & Roles', icon: UserCheck, count: counts.users },
+    { id: 'projects', label: 'Projects', icon: FolderKanban },
+    { id: 'clients', label: 'Clients', icon: Building2 },
+    { id: 'employees', label: 'Employees & Alumni', icon: Users },
+    { id: 'documents', label: 'Important Documents', icon: FileText },
+    { id: 'templates', label: 'Templates', icon: FileCode },
+    { id: 'internships', label: 'Internships', icon: GraduationCap },
+    { id: 'users', label: 'Users & Roles', icon: UserCheck },
   ];
 
   return (
@@ -100,17 +89,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <Icon className="w-4 h-4" />
                       <span>{item.label}</span>
                     </div>
-                    {item.count !== undefined && (
-                      <span
-                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                          isActive
-                            ? 'bg-white/20 text-white'
-                            : 'bg-slate-900 text-slate-400 border border-slate-800'
-                        }`}
-                      >
-                        {item.count}
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -136,16 +114,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <KeyRound className="w-4 h-4 text-purple-400" />
                   <span>Credentials Vault</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isVaultUnlocked ? 'bg-emerald-400 animate-pulse' : 'bg-purple-400'
-                    }`}
-                  />
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-800">
-                    {counts.credentials}
-                  </span>
-                </div>
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    isVaultUnlocked ? 'bg-emerald-400 animate-pulse' : 'bg-purple-400'
+                  }`}
+                />
               </button>
             </nav>
           </div>
@@ -163,10 +136,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">
-                {currentUser?.name || 'Board Member'}
+                {currentUser?.name || 'User'}
               </p>
               <p className="text-[10px] text-slate-400 truncate">
-                {currentUser?.role || 'Executive'}
+                {currentUser?.role || 'Member'}
               </p>
             </div>
           </div>
@@ -182,4 +155,3 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </aside>
   );
 };
-

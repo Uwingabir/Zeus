@@ -37,7 +37,7 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
       encryptedSecret: secret.trim(),
       notes: notes.trim(),
       lastUpdated: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      updatedBy: 'Caline Uwingabire (CISO)',
+      updatedBy: 'Authorized User',
       created_at: new Date().toISOString(),
     };
 

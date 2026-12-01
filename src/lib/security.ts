@@ -98,7 +98,7 @@ export const Security = {
     const remaining = this.maxPinAttempts - this.pinAttempts;
     return {
       success: false,
-      message: `Incorrect Security PIN. (${remaining} attempt${remaining > 1 ? 's' : ''} remaining). Default PIN: 7799`,
+      message: `Incorrect Security PIN. (${remaining} attempt${remaining > 1 ? 's' : ''} remaining).`,
     };
   },
 

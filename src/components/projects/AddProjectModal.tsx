@@ -18,14 +18,14 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
   onAddProject,
 }) => {
   const [name, setName] = useState('');
-  const [client, setClient] = useState(clients[0]?.name || 'MTN Rwanda');
+  const [client, setClient] = useState(clients[0]?.name || 'Internal');
   const [stage, setStage] = useState<Project['stage']>('Ideation');
   const [status, setStatus] = useState<Project['status']>('In Progress');
   const [priority, setPriority] = useState<Project['priority']>('Medium');
-  const [budget, setBudget] = useState('$150,000');
-  const [deadline, setDeadline] = useState('Q4 2026');
-  const [lead, setLead] = useState('Athanase Abayo');
-  const [completion, setCompletion] = useState(10);
+  const [budget, setBudget] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [lead, setLead] = useState('');
+  const [completion, setCompletion] = useState(0);
 
   if (!isOpen) return null;
 

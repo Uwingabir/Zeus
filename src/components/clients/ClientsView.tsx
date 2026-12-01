@@ -127,6 +127,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       </div>
 
       {/* Grid of Client Cards */}
+      {filteredClients.length === 0 ? (
+        <div className="p-12 rounded-3xl card-premium border border-dashed border-slate-800 text-center">
+          <p className="text-sm font-semibold text-slate-300">No clients added yet</p>
+          <p className="text-xs text-slate-500 mt-1 mb-4">Click &ldquo;Add Client&rdquo; to register your clients directly from the system.</p>
+          <button
+            onClick={onOpenAddModal}
+            className="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Client
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredClients.map((client) => (
           <div
@@ -202,6 +214,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 };

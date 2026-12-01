@@ -18,11 +18,11 @@ export const AddCandidateModal: React.FC<AddCandidateModalProps> = ({
   const [candidateName, setCandidateName] = useState('');
   const [email, setEmail] = useState('');
   const [institution, setInstitution] = useState('University of Rwanda (CST)');
-  const [track, setTrack] = useState('Full-Stack Web & Next.js');
-  const [mentor, setMentor] = useState('Athanase Abayo');
-  const [assignedProject, setAssignedProject] = useState('ZEUS Platform');
-  const [gpa, setGpa] = useState('3.85 / 4.0');
-  const [evaluationScore, setEvaluationScore] = useState('92/100');
+  const [track, setTrack] = useState('');
+  const [mentor, setMentor] = useState('');
+  const [assignedProject, setAssignedProject] = useState('');
+  const [gpa, setGpa] = useState('');
+  const [evaluationScore, setEvaluationScore] = useState('');
   const [status, setStatus] = useState<InternshipCandidate['status']>('Reviewing');
 
   if (!isOpen) return null;

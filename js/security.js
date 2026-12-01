@@ -69,9 +69,7 @@ const Security = {
     // 2. Validate PIN / Passcode
     const isValid =
       input === this.DEFAULT_PIN ||
-      input === this.DEFAULT_MASTER_KEY ||
-      input === 'zeus' ||
-      (currentUser && input === currentUser.email.split('@')[0]);
+      input === this.DEFAULT_MASTER_KEY;
 
     if (isValid) {
       this.pinAttempts = 0;
@@ -99,7 +97,7 @@ const Security = {
     const remaining = this.maxPinAttempts - this.pinAttempts;
     return {
       success: false,
-      message: `Incorrect Security PIN. (${remaining} attempt${remaining > 1 ? 's' : ''} remaining). Default PIN: 7799`
+      message: `Incorrect Security PIN. (${remaining} attempt${remaining > 1 ? 's' : ''} remaining).`
     };
   },
 

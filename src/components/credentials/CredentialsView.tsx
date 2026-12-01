@@ -154,7 +154,7 @@ export const CredentialsView: React.FC<CredentialsViewProps> = ({
             onClick={onOpenPinModal}
             className="px-4 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition-colors"
           >
-            Enter PIN (7799)
+            Enter Security PIN
           </button>
         )}
       </div>

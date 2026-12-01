@@ -120,9 +120,6 @@ export const SecurityPinModal: React.FC<SecurityPinModalProps> = ({
                 <ShieldAlert className="w-3.5 h-3.5" /> {error}
               </p>
             )}
-            <p className="text-[11px] text-slate-500 mt-2">
-              Authorized PIN: <code className="text-slate-400">7799</code> or <code className="text-slate-400">zeus2026</code>
-            </p>
           </div>
 
           {/* Keypad */}

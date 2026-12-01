@@ -12,10 +12,19 @@ interface PipelinePieChartProps {
 }
 
 export const PipelinePieChart: React.FC<PipelinePieChartProps> = ({ projects }) => {
+  if (projects.length === 0) {
+    return (
+      <div className="h-48 w-full flex flex-col items-center justify-center text-center border border-dashed border-slate-800 rounded-2xl bg-slate-950/40 p-4">
+        <p className="text-xs font-semibold text-slate-400">No stages yet</p>
+        <p className="text-[11px] text-slate-500 mt-1">Projects added in the system will appear here.</p>
+      </div>
+    );
+  }
+
   const counts = {
-    'Ideation': projects.filter((p) => p.stage === 'Ideation').length,
-    'Planning': projects.filter((p) => p.stage === 'Planning').length,
-    'Development': projects.filter((p) => p.stage === 'Development').length,
+    Ideation: projects.filter((p) => p.stage === 'Ideation').length,
+    Planning: projects.filter((p) => p.stage === 'Planning').length,
+    Development: projects.filter((p) => p.stage === 'Development').length,
     'QA & Testing': projects.filter((p) => p.stage === 'QA & Testing').length,
     'Live Production': projects.filter((p) => p.stage === 'Live Production').length,
   };
@@ -25,19 +34,13 @@ export const PipelinePieChart: React.FC<PipelinePieChartProps> = ({ projects }) 
     datasets: [
       {
         data: [
-          counts['Ideation'] || 1,
-          counts['Planning'] || 1,
-          counts['Development'] || 2,
-          counts['QA & Testing'] || 1,
-          counts['Live Production'] || 1,
+          counts['Ideation'],
+          counts['Planning'],
+          counts['Development'],
+          counts['QA & Testing'],
+          counts['Live Production'],
         ],
-        backgroundColor: [
-          '#f59e0b',
-          '#3b82f6',
-          '#6366f1',
-          '#a855f7',
-          '#10b981',
-        ],
+        backgroundColor: ['#f59e0b', '#3b82f6', '#6366f1', '#a855f7', '#10b981'],
         borderColor: '#0B0F17',
         borderWidth: 2,
       },
@@ -52,7 +55,7 @@ export const PipelinePieChart: React.FC<PipelinePieChartProps> = ({ projects }) 
         position: 'bottom',
         labels: {
           color: '#94a3b8',
-          font: { size: 10, family: 'Plus Jakarta Sans' },
+          font: { size: 10 },
           boxWidth: 10,
           usePointStyle: true,
         },
@@ -75,4 +78,3 @@ export const PipelinePieChart: React.FC<PipelinePieChartProps> = ({ projects }) 
     </div>
   );
 };
-

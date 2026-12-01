@@ -190,7 +190,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     },
     {
       id: 'act-unlock-kms',
-      title: 'Enter Hardware KMS Vault Security PIN (7799)',
+      title: 'Enter Hardware KMS Vault Security PIN',
       category: 'Actions',
       icon: <KeyRound className="w-4 h-4 text-amber-400" />,
       action: () => {

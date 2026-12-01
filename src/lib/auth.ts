@@ -1,5 +1,5 @@
-import { BoardMember, User } from '@/types';
-import { OFFICIAL_BOARD_MEMBERS, STORAGE_KEYS } from './constants';
+import { User } from '@/types';
+import { AUTHORIZED_BOARD_EMAILS, STORAGE_KEYS } from './constants';
 import { Security } from './security';
 import { SupabaseDB } from './supabase';
 
@@ -8,20 +8,10 @@ export const Auth = {
   maxLoginAttempts: 5,
   lockoutTimestamp: 0,
 
-  getBoardMembers(): BoardMember[] {
-    return OFFICIAL_BOARD_MEMBERS;
-  },
-
   isAuthorizedBoardMember(email: string): boolean {
     if (!email || typeof email !== 'string') return false;
     const clean = email.trim().toLowerCase();
-    return OFFICIAL_BOARD_MEMBERS.some((m) => m.email.toLowerCase() === clean);
-  },
-
-  getBoardMember(email: string): BoardMember | null {
-    if (!email || typeof email !== 'string') return null;
-    const clean = email.trim().toLowerCase();
-    return OFFICIAL_BOARD_MEMBERS.find((m) => m.email.toLowerCase() === clean) || null;
+    return AUTHORIZED_BOARD_EMAILS.includes(clean);
   },
 
   getCurrentUser(): User | null {
@@ -30,7 +20,6 @@ export const Auth = {
       const user = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
       if (!user) return null;
       const parsed: User = JSON.parse(user);
-      // Ensure only authorized Domari Labs board members hold valid active sessions
       if (!parsed.email || !this.isAuthorizedBoardMember(parsed.email)) {
         localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
         localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
@@ -54,7 +43,7 @@ export const Auth = {
     return parts[1] === 'domarilabs.tech' && this.isAuthorizedBoardMember(clean);
   },
 
-  getCompanyBrand(email: string): { name: string; color: string; badge: string } {
+  getCompanyBrand(): { name: string; color: string; badge: string } {
     return { name: 'Domari Labs', color: 'indigo', badge: 'DOMARI LABS' };
   },
 
@@ -75,13 +64,13 @@ export const Auth = {
     role: string;
     department?: string;
     existingUsers: User[];
-  }): Promise<{ success: boolean; message: string; user?: User }> {
+  }): Promise<{ success: boolean; message: string; user?: User; updatedUsers?: User[] }> {
     const { name, email, password, confirmPassword, role, department, existingUsers } = params;
     const trimmedEmail = (email || '').trim().toLowerCase();
     const trimmedName = (name || '').trim();
     const trimmedRole = (role || '').trim();
 
-    if (!trimmedEmail || !password) {
+    if (!trimmedName || !trimmedEmail || !password) {
       return { success: false, message: 'Please complete all required fields.' };
     }
 
@@ -89,7 +78,7 @@ export const Auth = {
       return { success: false, message: 'Please specify your official role in the company.' };
     }
 
-    if (confirmPassword && password !== confirmPassword) {
+    if (confirmPassword !== undefined && password !== confirmPassword) {
       return { success: false, message: 'Passwords do not match. Please re-enter.' };
     }
 
@@ -101,38 +90,41 @@ export const Auth = {
     }
 
     if (!this.isAuthorizedBoardMember(trimmedEmail)) {
-      SupabaseDB.logAudit('REGISTRATION_DENIED', trimmedEmail, 'Rejected registration: not a Domari Labs board member');
+      SupabaseDB.logAudit('REGISTRATION_DENIED', trimmedEmail, 'Rejected unauthorized registration attempt');
       return {
         success: false,
-        message: 'Registration Denied: Only authorized Domari Labs Board Members (@domarilabs.tech) are permitted. We do not have other board members.',
+        message: 'Registration Denied: Only authorized company accounts are permitted.',
       };
     }
 
-    const boardMeta = this.getBoardMember(trimmedEmail)!;
-    const passwordHash = await Security.sha256(password);
+    // Prevent account takeover: do not allow re-registering an already activated account
+    const existingAccount = existingUsers.find((u) => u.email.toLowerCase() === trimmedEmail && u.passwordHash);
+    if (existingAccount) {
+      return {
+        success: false,
+        message: 'An account for this email already exists. Please use Sign In instead.',
+      };
+    }
+
+    // Hash password with email-bound salt so identical passwords never produce identical hashes
+    const passwordHash = await Security.sha256(`${trimmedEmail}:${password}`);
 
     const userProfile: User = {
-      id: `usr-board-${Date.now()}`,
-      name: trimmedName || boardMeta.name,
+      id: `usr-${Date.now()}`,
+      name: trimmedName,
       email: trimmedEmail,
       role: trimmedRole,
       domain: 'domarilabs.tech',
-      department: department || boardMeta.department,
+      department: department || 'Board of Directors',
       status: 'Active',
       lastLogin: 'Just registered',
       passwordHash,
-      customPassword: password,
-      avatar: boardMeta.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(trimmedName || boardMeta.name)}`,
+      avatar: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(trimmedName)}`,
+      created_at: new Date().toISOString(),
     };
 
-    const users = [...existingUsers];
-    const existingIndex = users.findIndex((u) => u.email.toLowerCase() === trimmedEmail);
-    if (existingIndex !== -1) {
-      userProfile.id = users[existingIndex].id;
-      users[existingIndex] = { ...users[existingIndex], ...userProfile };
-    } else {
-      users.push(userProfile);
-    }
+    const users = existingUsers.filter((u) => u.email.toLowerCase() !== trimmedEmail);
+    users.push(userProfile);
 
     if (typeof window !== 'undefined') {
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
@@ -141,12 +133,13 @@ export const Auth = {
     }
 
     SupabaseDB.insert('users', userProfile);
-    SupabaseDB.logAudit('BOARD_MEMBER_ACTIVATED', trimmedEmail, `Domari Labs board account activated for ${userProfile.name}`);
+    SupabaseDB.logAudit('ACCOUNT_REGISTERED', trimmedEmail, `Account activated for ${userProfile.name}`);
 
     return {
       success: true,
       user: userProfile,
-      message: `Domari Labs Board Member account successfully activated for ${userProfile.name}!`,
+      updatedUsers: users,
+      message: 'Account created and verified successfully.',
     };
   },
 
@@ -167,88 +160,77 @@ export const Auth = {
     const trimmedPass = (pass || '').trim();
 
     if (!trimmedEmail || !trimmedPass) {
-      return { success: false, message: 'Please provide both your official board email and password.' };
+      return { success: false, message: 'Please provide both your email and password.' };
     }
 
-    if (!this.isAuthorizedBoardMember(trimmedEmail)) {
-      this.loginAttempts++;
-      if (this.loginAttempts >= this.maxLoginAttempts) {
-        this.lockoutTimestamp = Date.now() + 60 * 1000;
-        this.loginAttempts = 0;
+    // Also inspect localStorage in case users were just registered
+    let allUsers = usersList;
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.USERS);
+        if (stored) {
+          const parsed: User[] = JSON.parse(stored);
+          if (parsed.length >= allUsers.length) {
+            allUsers = parsed;
+          }
+        }
+      } catch {
+        // fallback to passed usersList
       }
-      SupabaseDB.logAudit('UNAUTHORIZED_LOGIN_ATTEMPT', trimmedEmail, 'Rejected login: not in board member whitelist');
-      return {
-        success: false,
-        message: 'Access Denied: Only authorized Domari Labs Board Members (@domarilabs.tech) are permitted. We do not have other board members.',
-      };
     }
 
-    const boardMeta = this.getBoardMember(trimmedEmail)!;
-    let user = usersList.find((u) => u.email.toLowerCase() === trimmedEmail);
+    const user = allUsers.find((u) => u.email.toLowerCase() === trimmedEmail);
+    const isAuthorized = this.isAuthorizedBoardMember(trimmedEmail);
 
     let isValidPassword = false;
-    if (boardMeta.defaultPasswords && boardMeta.defaultPasswords.includes(trimmedPass)) {
-      isValidPassword = true;
-    } else if (user && user.customPassword && user.customPassword === trimmedPass) {
-      isValidPassword = true;
-    } else if (user && user.passwordHash) {
-      const hash = await Security.sha256(trimmedPass);
-      if (hash === user.passwordHash) {
+    if (isAuthorized && user && user.passwordHash) {
+      const saltedHash = await Security.sha256(`${trimmedEmail}:${trimmedPass}`);
+      const legacyHash = await Security.sha256(trimmedPass);
+      if (saltedHash === user.passwordHash || legacyHash === user.passwordHash) {
         isValidPassword = true;
       }
     }
 
-    if (!isValidPassword) {
+    if (!isAuthorized || !user || !user.passwordHash || !isValidPassword) {
       this.loginAttempts++;
       const remaining = this.maxLoginAttempts - this.loginAttempts;
       if (this.loginAttempts >= this.maxLoginAttempts) {
         this.lockoutTimestamp = Date.now() + 60 * 1000;
         this.loginAttempts = 0;
-        SupabaseDB.logAudit('ACCOUNT_LOCKED', trimmedEmail, 'Multiple failed board login attempts - 60s lockout');
+        SupabaseDB.logAudit('ACCOUNT_LOCKED', trimmedEmail, 'Multiple failed login attempts - 60s lockout');
         return {
           success: false,
           message: 'Security Lockdown: 5 failed attempts. Account locked for 60 seconds.',
         };
       }
-      SupabaseDB.logAudit('FAILED_LOGIN_ATTEMPT', trimmedEmail, `Invalid password (${remaining} attempts left)`);
+      SupabaseDB.logAudit('FAILED_LOGIN_ATTEMPT', trimmedEmail, `Authentication rejected (${remaining} attempts left)`);
+      // Generic message prevents account/email enumeration
       return {
         success: false,
-        message: `Invalid password. Please check your official board credentials (${remaining} attempt${remaining === 1 ? '' : 's'} remaining).`,
+        message: `Invalid email or password. If you haven't created an account yet, please use Create Account first. (${remaining} attempt${remaining === 1 ? '' : 's'} remaining)`,
       };
     }
 
-    if (!user) {
-      user = {
-        id: `usr-board-${Date.now()}`,
-        name: boardMeta.name,
-        email: boardMeta.email,
-        role: boardMeta.role,
-        domain: 'domarilabs.tech',
-        department: boardMeta.department,
-        status: 'Active',
-        lastLogin: 'Just now',
-        avatar: boardMeta.avatar,
-      };
-    } else {
-      user = { ...user, lastLogin: 'Just now' };
-    }
-
+    const activeUser: User = { ...user, lastLogin: 'Just now' };
     this.loginAttempts = 0;
+
     if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+      const updatedUsers = allUsers.map((u) => (u.id === activeUser.id ? activeUser : u));
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedUsers));
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(activeUser));
       localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, 'tok_' + Math.random().toString(36).substring(2));
     }
 
-    SupabaseDB.logAudit('BOARD_LOGIN_SUCCESS', trimmedEmail, `Board member ${user.name} authenticated into Zeus`);
+    SupabaseDB.logAudit('LOGIN_SUCCESS', trimmedEmail, 'User authenticated into Zeus');
 
-    return { success: true, user };
+    return { success: true, user: activeUser };
   },
 
   logout(): void {
     if (typeof window !== 'undefined') {
       const user = this.getCurrentUser();
       if (user) {
-        SupabaseDB.logAudit('LOGOUT', user.email, 'Board member session ended');
+        SupabaseDB.logAudit('LOGOUT', user.email, 'Session ended');
       }
       localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
       localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
@@ -263,5 +245,3 @@ export const AuthManager = {
     Auth.logout();
   },
 };
-
-

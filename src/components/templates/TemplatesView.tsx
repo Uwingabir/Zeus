@@ -9,18 +9,23 @@ import {
   Copy,
   Check,
   X,
-  Sparkles,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { TemplateItem } from '@/types';
 
 interface TemplatesViewProps {
   templates: TemplateItem[];
+  onOpenAddModal: () => void;
   onDownloadTemplate: (templateId: string) => void;
+  onDeleteTemplate: (templateId: string) => void;
 }
 
 export const TemplatesView: React.FC<TemplatesViewProps> = ({
   templates,
+  onOpenAddModal,
   onDownloadTemplate,
+  onDeleteTemplate,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -56,6 +61,12 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
             Standardized operational templates for legal contracts, board minutes, and technical statements of work
           </p>
         </div>
+        <button
+          onClick={onOpenAddModal}
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-bold shadow-lg shadow-amber-600/30 flex items-center gap-2 transition-all transform hover:scale-[1.02]"
+        >
+          <Plus className="w-4 h-4" /> Add Template
+        </button>
       </div>
 
       {/* Filter and Search */}
@@ -92,6 +103,18 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
       </div>
 
       {/* Grid */}
+      {filteredTemplates.length === 0 ? (
+        <div className="p-12 rounded-3xl card-premium border border-dashed border-slate-800 text-center">
+          <p className="text-sm font-semibold text-slate-300">No templates added yet</p>
+          <p className="text-xs text-slate-500 mt-1 mb-4">Add reusable templates directly from the system using the button above.</p>
+          <button
+            onClick={onOpenAddModal}
+            className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Template
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredTemplates.map((tpl) => (
           <div
@@ -103,9 +126,18 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
                   {tpl.format}
                 </span>
-                <span className="text-xs text-slate-500 flex items-center gap-1">
-                  <Download className="w-3.5 h-3.5" /> {tpl.downloadsCount} uses
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-500 flex items-center gap-1">
+                    <Download className="w-3.5 h-3.5" /> {tpl.downloadsCount} uses
+                  </span>
+                  <button
+                    onClick={() => onDeleteTemplate(tpl.id)}
+                    className="p-1 text-slate-500 hover:text-rose-400 transition-colors"
+                    title="Delete template"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors">
@@ -135,6 +167,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
           </div>
         ))}
       </div>
+      )}
 
       {/* Preview Modal */}
       {previewTemplate && (

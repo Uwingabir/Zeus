@@ -120,36 +120,6 @@ const App = {
     return roleSelect ? (roleSelect.value || '').trim() : (document.getElementById('reg-role')?.value || '').trim();
   },
 
-  handleRegEmailInput(email) {
-    if (!email || !email.includes('@')) return;
-    const clean = email.trim().toLowerCase();
-    const boardMember = Auth.getBoardMember(clean);
-    if (boardMember) {
-      const nameInput = document.getElementById('reg-name');
-      const roleSelect = document.getElementById('reg-role-select');
-      const deptSelect = document.getElementById('reg-department');
-      if (nameInput && !nameInput.value) {
-        nameInput.value = boardMember.name;
-      }
-      if (roleSelect && (!roleSelect.value || roleSelect.value === '')) {
-        // Find matching option or set value
-        const opts = Array.from(roleSelect.options);
-        const match = opts.find(o => o.value.toLowerCase() === boardMember.role.toLowerCase() || boardMember.role.toLowerCase().includes(o.value.toLowerCase()));
-        if (match) {
-          roleSelect.value = match.value;
-        } else {
-          roleSelect.value = '__CUSTOM__';
-          this.handleRoleSelectChange('__CUSTOM__');
-          const customInput = document.getElementById('reg-custom-role');
-          if (customInput) customInput.value = boardMember.role;
-        }
-      }
-      if (deptSelect && boardMember.department) {
-        deptSelect.value = boardMember.department;
-      }
-    }
-  },
-
   bindEvents() {
     // 1. Account Creation (Register) Submit
     const registerForm = document.getElementById('register-form');

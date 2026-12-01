@@ -13,6 +13,7 @@ import {
   Filler,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { Project } from '@/types';
 
 ChartJS.register(
   CategoryScale,
@@ -25,30 +26,54 @@ ChartJS.register(
   Filler
 );
 
-export const PortfolioChart: React.FC = () => {
+interface PortfolioChartProps {
+  projects: Project[];
+}
+
+function parseBudget(budget: string): number {
+  const numeric = Number((budget || '').replace(/[^0-9.]/g, ''));
+  return isNaN(numeric) ? 0 : Math.round(numeric / 1000);
+}
+
+export const PortfolioChart: React.FC<PortfolioChartProps> = ({ projects }) => {
+  if (projects.length === 0) {
+    return (
+      <div className="h-64 w-full flex flex-col items-center justify-center text-center border border-dashed border-slate-800 rounded-2xl bg-slate-950/40 p-4">
+        <p className="text-xs font-semibold text-slate-400">No project data yet</p>
+        <p className="text-[11px] text-slate-500 mt-1">
+          Add projects in the Projects section to visualize delivery progress and budgets here.
+        </p>
+      </div>
+    );
+  }
+
+  const labels = projects.map((p) => (p.name.length > 18 ? p.name.slice(0, 18) + '…' : p.name));
+  const budgetData = projects.map((p) => parseBudget(p.budget));
+  const completionData = projects.map((p) => p.completion || 0);
+
   const data = {
-    labels: ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026', 'Q1 2027 (Proj)', 'Q2 2027 (Proj)'],
+    labels,
     datasets: [
       {
-        label: 'Contracted Pipeline ($K)',
-        data: [320, 540, 780, 1120, 1430, 1850],
+        label: 'Budget ($K)',
+        data: budgetData,
         borderColor: '#6366f1',
         backgroundColor: 'rgba(99, 102, 241, 0.1)',
         borderWidth: 2.5,
         fill: true,
-        tension: 0.4,
+        tension: 0.35,
         pointBackgroundColor: '#6366f1',
         pointRadius: 4,
         pointHoverRadius: 6,
       },
       {
-        label: 'Delivered / Live ($K)',
-        data: [180, 310, 490, 820, 1050, 1380],
+        label: 'Completion (%)',
+        data: completionData,
         borderColor: '#10b981',
         backgroundColor: 'rgba(16, 185, 129, 0.05)',
         borderWidth: 2,
         fill: true,
-        tension: 0.4,
+        tension: 0.35,
         pointBackgroundColor: '#10b981',
         pointRadius: 3,
         pointHoverRadius: 5,
@@ -64,7 +89,7 @@ export const PortfolioChart: React.FC = () => {
         position: 'top',
         labels: {
           color: '#94a3b8',
-          font: { size: 11, family: 'Plus Jakarta Sans' },
+          font: { size: 11 },
           boxWidth: 12,
           usePointStyle: true,
         },
@@ -76,7 +101,6 @@ export const PortfolioChart: React.FC = () => {
         borderColor: 'rgba(255, 255, 255, 0.1)',
         borderWidth: 1,
         padding: 10,
-        boxPadding: 4,
       },
     },
     scales: {
@@ -85,12 +109,9 @@ export const PortfolioChart: React.FC = () => {
         ticks: { color: '#64748b', font: { size: 10 } },
       },
       y: {
+        beginAtZero: true,
         grid: { color: 'rgba(255, 255, 255, 0.04)' },
-        ticks: {
-          color: '#64748b',
-          font: { size: 10 },
-          callback: (value: any) => `$${value}K`,
-        },
+        ticks: { color: '#64748b', font: { size: 10 } },
       },
     },
   };
@@ -101,4 +122,3 @@ export const PortfolioChart: React.FC = () => {
     </div>
   );
 };
-

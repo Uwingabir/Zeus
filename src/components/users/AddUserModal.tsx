@@ -95,7 +95,8 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
             <input
               type="text"
               required
-              placeholder="e.g. Elissa"
+              autoComplete="off"
+              placeholder="Enter full name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
@@ -104,12 +105,13 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Official Domari Email (@domarilabs.tech) *
+              Official Company Email *
             </label>
             <input
               type="email"
               required
-              placeholder="elissa@domarilabs.tech"
+              autoComplete="off"
+              placeholder="Enter company email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"

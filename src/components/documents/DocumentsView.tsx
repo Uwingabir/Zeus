@@ -13,17 +13,23 @@ import {
   X,
   Copy,
   Check,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { DocumentItem } from '@/types';
 
 interface DocumentsViewProps {
   documents: DocumentItem[];
+  onOpenAddModal: () => void;
   onTogglePin: (docId: string) => void;
+  onDeleteDocument: (docId: string) => void;
 }
 
 export const DocumentsView: React.FC<DocumentsViewProps> = ({
   documents,
+  onOpenAddModal,
   onTogglePin,
+  onDeleteDocument,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -69,9 +75,15 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
             <FileText className="w-6 h-6 text-purple-400" /> Enterprise Document Repository
           </h2>
           <p className="text-xs text-slate-400">
-            {documents.length} verified executive documents, board resolutions & technical specifications
+            Executive documents, governance records & technical specifications
           </p>
         </div>
+        <button
+          onClick={onOpenAddModal}
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-400 hover:to-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30 flex items-center gap-2 transition-all transform hover:scale-[1.02]"
+        >
+          <Plus className="w-4 h-4" /> Add Document
+        </button>
       </div>
 
       {/* Filter and Search */}
@@ -108,6 +120,18 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       </div>
 
       {/* Grid of Documents */}
+      {filteredDocs.length === 0 ? (
+        <div className="p-12 rounded-3xl card-premium border border-dashed border-slate-800 text-center">
+          <p className="text-sm font-semibold text-slate-300">No documents added yet</p>
+          <p className="text-xs text-slate-500 mt-1 mb-4">Add your documents directly from the system using the button above.</p>
+          <button
+            onClick={onOpenAddModal}
+            className="px-4 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Document
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredDocs.map((doc) => (
           <div
@@ -119,17 +143,26 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                 <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${getAccessBadge(doc.accessLevel)}`}>
                   {doc.accessLevel}
                 </span>
-                <button
-                  onClick={() => onTogglePin(doc.id)}
-                  className={`p-1.5 rounded-lg transition-colors ${
-                    doc.isPinned
-                      ? 'text-amber-400 bg-amber-500/10'
-                      : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
-                  }`}
-                  title={doc.isPinned ? 'Unpin Document' : 'Pin Document'}
-                >
-                  <Pin className="w-4 h-4 fill-current" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => onTogglePin(doc.id)}
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      doc.isPinned
+                        ? 'text-amber-400 bg-amber-500/10'
+                        : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+                    }`}
+                    title={doc.isPinned ? 'Unpin Document' : 'Pin Document'}
+                  >
+                    <Pin className="w-4 h-4 fill-current" />
+                  </button>
+                  <button
+                    onClick={() => onDeleteDocument(doc.id)}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors"
+                    title="Delete Document"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               <h3 className="text-sm font-bold text-white group-hover:text-purple-300 transition-colors line-clamp-2">
@@ -168,6 +201,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           </div>
         ))}
       </div>
+      )}
 
       {/* Preview Modal */}
       {previewDoc && (

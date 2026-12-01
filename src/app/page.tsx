@@ -22,6 +22,7 @@ import { AuthView } from '@/components/auth/AuthView';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import { DashboardView } from '@/components/dashboard/DashboardView';
+import { AddProductModal } from '@/components/dashboard/AddProductModal';
 import { ProjectsView } from '@/components/projects/ProjectsView';
 import { AddProjectModal } from '@/components/projects/AddProjectModal';
 import { UpdateProgressModal } from '@/components/modals/UpdateProgressModal';
@@ -30,7 +31,9 @@ import { AddClientModal } from '@/components/clients/AddClientModal';
 import { EmployeesView } from '@/components/employees/EmployeesView';
 import { AddEmployeeModal } from '@/components/employees/AddEmployeeModal';
 import { DocumentsView } from '@/components/documents/DocumentsView';
+import { AddDocumentModal } from '@/components/documents/AddDocumentModal';
 import { TemplatesView } from '@/components/templates/TemplatesView';
+import { AddTemplateModal } from '@/components/templates/AddTemplateModal';
 import { InternshipsView } from '@/components/internships/InternshipsView';
 import { AddCandidateModal } from '@/components/internships/AddCandidateModal';
 import { CredentialsView } from '@/components/credentials/CredentialsView';
@@ -62,8 +65,11 @@ export default function ZeusApp() {
 
   // Modals
   const [isAddProjectOpen, setIsAddProjectOpen] = useState(false);
+  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
   const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
+  const [isAddDocumentOpen, setIsAddDocumentOpen] = useState(false);
+  const [isAddTemplateOpen, setIsAddTemplateOpen] = useState(false);
   const [isAddInternOpen, setIsAddInternOpen] = useState(false);
   const [isAddCredentialOpen, setIsAddCredentialOpen] = useState(false);
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
@@ -83,9 +89,6 @@ export default function ZeusApp() {
 
   // Initialize Data
   useEffect(() => {
-    const user = AuthManager.getCurrentUser();
-    setCurrentUser(user);
-
     const initial = Store.getInitialState();
     setProjects(initial.projects);
     setProducts(initial.products);
@@ -96,6 +99,9 @@ export default function ZeusApp() {
     setInternships(initial.internships);
     setCredentials(initial.credentials);
     setUsers(initial.users);
+
+    const user = AuthManager.getCurrentUser();
+    setCurrentUser(user);
 
     setIsVaultUnlocked(Security.isUnlocked());
     setIsLoading(false);
@@ -114,9 +120,15 @@ export default function ZeusApp() {
   }, []);
 
   // Auth Callbacks
-  const handleAuthSuccess = (user: User) => {
+  const handleAuthSuccess = (user: User, updatedUsers?: User[]) => {
     setCurrentUser(user);
-    showToast(`Welcome back, ${user.name} (${user.role})`, 'success');
+    if (updatedUsers) {
+      setUsers(updatedUsers);
+    } else {
+      const fresh = Store.getInitialState();
+      setUsers(fresh.users);
+    }
+    showToast(`Welcome, ${user.name} (${user.role})`, 'success');
   };
 
   const handleSignOut = () => {
@@ -192,7 +204,23 @@ export default function ZeusApp() {
     showToast('Project deleted', 'info');
   };
 
-  // Products Progress Handler
+  // Products Handlers
+  const handleAddProduct = (newProduct: Product) => {
+    const updated = [newProduct, ...products];
+    setProducts(updated);
+    Store.saveProducts(updated);
+    SupabaseClientManager.insertRecord('products', newProduct);
+    showToast(`Product "${newProduct.name}" added`, 'success');
+  };
+
+  const handleDeleteProduct = (productId: string) => {
+    const updated = products.filter((p) => p.id !== productId);
+    setProducts(updated);
+    Store.saveProducts(updated);
+    SupabaseClientManager.deleteRecord('products', productId);
+    showToast('Product removed', 'info');
+  };
+
   const handleSaveProductProgress = (updatedProduct: Product) => {
     const updated = products.map((p) => (p.id === updatedProduct.id ? updatedProduct : p));
     setProducts(updated);
@@ -243,6 +271,22 @@ export default function ZeusApp() {
   };
 
   // Documents Handlers
+  const handleAddDocument = (newDoc: DocumentItem) => {
+    const updated = [newDoc, ...documents];
+    setDocuments(updated);
+    Store.saveDocuments(updated);
+    SupabaseClientManager.insertRecord('documents', newDoc);
+    showToast(`Document "${newDoc.title}" added`, 'success');
+  };
+
+  const handleDeleteDocument = (docId: string) => {
+    const updated = documents.filter((d) => d.id !== docId);
+    setDocuments(updated);
+    Store.saveDocuments(updated);
+    SupabaseClientManager.deleteRecord('documents', docId);
+    showToast('Document removed', 'info');
+  };
+
   const handleToggleDocPin = (docId: string) => {
     const updated = documents.map((doc) => (doc.id === docId ? { ...doc, isPinned: !doc.isPinned } : doc));
     setDocuments(updated);
@@ -251,6 +295,22 @@ export default function ZeusApp() {
   };
 
   // Templates Handlers
+  const handleAddTemplate = (newTpl: TemplateItem) => {
+    const updated = [newTpl, ...templates];
+    setTemplates(updated);
+    Store.saveTemplates(updated);
+    SupabaseClientManager.insertRecord('templates', newTpl);
+    showToast(`Template "${newTpl.title}" added`, 'success');
+  };
+
+  const handleDeleteTemplate = (tplId: string) => {
+    const updated = templates.filter((t) => t.id !== tplId);
+    setTemplates(updated);
+    Store.saveTemplates(updated);
+    SupabaseClientManager.deleteRecord('templates', tplId);
+    showToast('Template removed', 'info');
+  };
+
   const handleDownloadTemplate = (templateId: string) => {
     const updated = templates.map((tpl) =>
       tpl.id === templateId ? { ...tpl, downloadsCount: tpl.downloadsCount + 1 } : tpl
@@ -287,12 +347,16 @@ export default function ZeusApp() {
 
   // Credentials Handlers
   const handleAddCredential = (newCred: CredentialItem) => {
-    const updated = [newCred, ...credentials];
+    const enriched: CredentialItem = {
+      ...newCred,
+      updatedBy: currentUser?.name || newCred.updatedBy,
+    };
+    const updated = [enriched, ...credentials];
     setCredentials(updated);
     Store.saveCredentials(updated);
-    SupabaseClientManager.insertRecord('credentials', newCred);
-    SupabaseClientManager.logAudit('KMS_SECRET_STORE', currentUser?.email || 'admin', `Stored secret for ${newCred.title}`);
-    showToast(`Stored credential for ${newCred.title}`, 'success');
+    SupabaseClientManager.insertRecord('credentials', enriched);
+    SupabaseClientManager.logAudit('KMS_SECRET_STORE', currentUser?.email || 'admin', `Stored secret for ${enriched.title}`);
+    showToast(`Stored credential for ${enriched.title}`, 'success');
   };
 
   const handleDeleteCredential = (credId: string) => {
@@ -380,16 +444,6 @@ export default function ZeusApp() {
         onNavigate={setActiveView}
         currentUser={currentUser}
         onLogout={handleSignOut}
-        counts={{
-          projects: projects.length,
-          clients: clients.length,
-          employees: employees.length,
-          documents: documents.length,
-          templates: templates.length,
-          internships: internships.length,
-          credentials: credentials.length,
-          users: users.length,
-        }}
       />
 
       {/* Main Content Area */}
@@ -415,6 +469,8 @@ export default function ZeusApp() {
                 products={products}
                 credentials={credentials}
                 onNavigate={setActiveView}
+                onOpenAddProduct={() => setIsAddProductOpen(true)}
+                onDeleteProduct={handleDeleteProduct}
                 onOpenUpdateProductProgress={(productId) => {
                   const prod = products.find((p) => p.id === productId);
                   if (prod) setProgressTarget({ type: 'product', item: prod });
@@ -451,14 +507,18 @@ export default function ZeusApp() {
             {activeView === 'documents' && (
               <DocumentsView
                 documents={documents}
+                onOpenAddModal={() => setIsAddDocumentOpen(true)}
                 onTogglePin={handleToggleDocPin}
+                onDeleteDocument={handleDeleteDocument}
               />
             )}
 
             {activeView === 'templates' && (
               <TemplatesView
                 templates={templates}
+                onOpenAddModal={() => setIsAddTemplateOpen(true)}
                 onDownloadTemplate={handleDownloadTemplate}
+                onDeleteTemplate={handleDeleteTemplate}
               />
             )}
 
@@ -503,6 +563,12 @@ export default function ZeusApp() {
         onSaveProduct={handleSaveProductProgress}
       />
 
+      <AddProductModal
+        isOpen={isAddProductOpen}
+        onClose={() => setIsAddProductOpen(false)}
+        onAddProduct={handleAddProduct}
+      />
+
       <AddProjectModal
         isOpen={isAddProjectOpen}
         onClose={() => setIsAddProjectOpen(false)}
@@ -520,6 +586,19 @@ export default function ZeusApp() {
         isOpen={isAddEmployeeOpen}
         onClose={() => setIsAddEmployeeOpen(false)}
         onAddEmployee={handleAddEmployee}
+      />
+
+      <AddDocumentModal
+        isOpen={isAddDocumentOpen}
+        onClose={() => setIsAddDocumentOpen(false)}
+        defaultAuthor={currentUser?.name || ''}
+        onAddDocument={handleAddDocument}
+      />
+
+      <AddTemplateModal
+        isOpen={isAddTemplateOpen}
+        onClose={() => setIsAddTemplateOpen(false)}
+        onAddTemplate={handleAddTemplate}
       />
 
       <AddCandidateModal
@@ -561,4 +640,3 @@ export default function ZeusApp() {
     </div>
   );
 }
-
