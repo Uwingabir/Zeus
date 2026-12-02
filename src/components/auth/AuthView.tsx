@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Zap, ShieldCheck, User as UserIcon, Mail, Lock, ArrowRight, UserCheck } from 'lucide-react';
+import { Zap, User as UserIcon, Mail, Lock, ArrowRight, UserCheck } from 'lucide-react';
 import { Auth } from '@/lib/auth';
 import { User } from '@/types';
 
@@ -92,9 +92,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">
             ZEUS
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              NEXT.JS SECURE
-            </span>
           </h1>
           <p className="text-xs text-slate-400 mt-1 font-medium">Enterprise Operations & Intelligence Platform</p>
         </div>
@@ -104,9 +101,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
             <button
               type="button"
               onClick={() => { setActiveTab('register'); setErrorMsg(''); setSuccessMsg(''); }}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === 'register' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-              }`}
+              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeTab === 'register' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                }`}
             >
               <UserCheck className="w-3.5 h-3.5" />
               <span>Create Account</span>
@@ -114,28 +110,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
             <button
               type="button"
               onClick={() => { setActiveTab('login'); setErrorMsg(''); setSuccessMsg(''); }}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === 'login' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-              }`}
+              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeTab === 'login' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                }`}
             >
               <Lock className="w-3.5 h-3.5" />
               <span>Sign In</span>
             </button>
-          </div>
-
-          <div className="mb-5 p-3 rounded-xl bg-indigo-950/40 border border-indigo-800/60 flex items-start gap-2.5 text-[11px] text-slate-300">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <div>
-              <div className="font-bold text-white flex items-center gap-1.5">
-                <span>Authorized Company Access</span>
-                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 font-mono">
-                  Restricted
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Create your account with your authorized company email before signing in.
-              </p>
-            </div>
           </div>
 
           {errorMsg && (
