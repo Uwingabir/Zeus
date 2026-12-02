@@ -116,7 +116,7 @@ const Auth = {
       email: trimmedEmail,
       role: trimmedRole,
       domain: 'domarilabs.tech',
-      department: department || 'Board of Directors',
+      department: department || 'General',
       status: 'Active',
       lastLogin: 'Just registered',
       passwordHash: passwordHash,

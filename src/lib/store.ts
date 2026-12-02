@@ -17,7 +17,7 @@ export interface AppState {
 
 const LEGACY_SEED_IDS = new Set([
   'prj-101', 'prj-102', 'prj-103', 'prj-104', 'prj-105',
-  'prd-1', 'prd-2', 'prd-3', 'prd-4',
+  'prd-1', 'prd-2', 'prd-3', 'prd-4', 'prod-1', 'prod-2', 'prod-3', 'prod-4',
   'clt-1', 'clt-2', 'clt-3', 'clt-4', 'cli-1', 'cli-2', 'cli-3', 'cli-4',
   'emp-1', 'emp-2', 'emp-3', 'emp-4', 'emp-5', 'emp-6', 'emp-7', 'emp-8',
   'doc-1', 'doc-2', 'doc-3', 'doc-4',

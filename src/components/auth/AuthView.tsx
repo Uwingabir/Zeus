@@ -21,20 +21,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regRole, setRegRole] = useState('');
-  const [regCustomRole, setRegCustomRole] = useState('');
-  const [regDept, setRegDept] = useState('Board of Directors');
+  const [regDept, setRegDept] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-
-  const handleRoleChange = (val: string) => {
-    setRegRole(val);
-    if (val !== '__CUSTOM__') {
-      setRegCustomRole('');
-    }
-  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,10 +34,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
     setSuccessMsg('');
     setLoading(true);
 
-    const effectiveRole = regRole === '__CUSTOM__' ? regCustomRole.trim() : regRole.trim();
+    const effectiveRole = regRole.trim();
 
     if (!effectiveRole) {
-      setErrorMsg('Please specify your official role in the company.');
+      setErrorMsg('Please specify your role in the company.');
       setLoading(false);
       return;
     }
@@ -54,7 +46,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
       name: regName,
       email: regEmail,
       role: effectiveRole,
-      department: regDept,
+      department: regDept.trim(),
       password: regPassword,
       confirmPassword: regConfirmPassword,
       existingUsers: usersList,
@@ -200,66 +192,31 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Role in Company <span className="text-rose-400">*</span>
                   </label>
-                  <select
+                  <input
+                    type="text"
                     required
+                    autoComplete="off"
                     value={regRole}
-                    onChange={(e) => handleRoleChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
-                  >
-                    <option value="" disabled>-- Specify Your Role in Company --</option>
-                    <optgroup label="Board & Executive Leadership">
-                      <option value="Executive Director">Executive Director</option>
-                      <option value="Managing Director">Managing Director</option>
-                      <option value="Operations Director">Operations Director</option>
-                      <option value="Governance Director">Governance Director</option>
-                      <option value="Strategic Director">Strategic Director</option>
-                      <option value="Chief Executive Officer (CEO)">Chief Executive Officer (CEO)</option>
-                      <option value="Chief Technology Officer (CTO)">Chief Technology Officer (CTO)</option>
-                      <option value="Chief Operating Officer (COO)">Chief Operating Officer (COO)</option>
-                      <option value="Chief Financial Officer (CFO)">Chief Financial Officer (CFO)</option>
-                    </optgroup>
-                    <optgroup label="Engineering, Security & Delivery">
-                      <option value="VP of Product & Delivery">VP of Product & Delivery</option>
-                      <option value="Principal Security Architect">Principal Security Architect</option>
-                      <option value="Lead Software Engineer">Lead Software Engineer</option>
-                      <option value="Operations & Strategy Lead">Operations & Strategy Lead</option>
-                      <option value="Infrastructure Specialist">Infrastructure Specialist</option>
-                    </optgroup>
-                    <option value="__CUSTOM__">Other Role / Specify Custom Title...</option>
-                  </select>
+                    onChange={(e) => setRegRole(e.target.value)}
+                    placeholder="Enter your role"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Department</label>
-                  <select
-                    value={regDept}
-                    onChange={(e) => setRegDept(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500"
-                  >
-                    <option value="Board of Directors">Board of Directors</option>
-                    <option value="Executive Management">Executive Management</option>
-                    <option value="Operations & Strategy">Operations & Strategy</option>
-                    <option value="Engineering">Engineering</option>
-                    <option value="Cybersecurity">Cybersecurity</option>
-                    <option value="Product Delivery">Product Delivery</option>
-                  </select>
-                </div>
-              </div>
-
-              {regRole === '__CUSTOM__' && (
-                <div>
-                  <label className="block text-xs font-semibold text-indigo-300 mb-1">
-                    Specify Your Custom Role in Company <span className="text-rose-400">*</span>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Department <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    value={regCustomRole}
-                    onChange={(e) => setRegCustomRole(e.target.value)}
-                    placeholder="Enter your job title or role"
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-indigo-500/50 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
+                    autoComplete="off"
+                    value={regDept}
+                    onChange={(e) => setRegDept(e.target.value)}
+                    placeholder="Enter your department"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors"
                   />
                 </div>
-              )}
+              </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

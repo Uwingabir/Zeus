@@ -16,7 +16,7 @@ export const STORAGE_KEYS = {
   ALLOWED_DOMAINS: 'zeus_allowed_domains',
   SUPABASE_URL: 'zeus_supabase_url',
   SUPABASE_KEY: 'zeus_supabase_key',
-  CLEAN_MIGRATION_V1: 'zeus_clean_start_v1',
+  CLEAN_MIGRATION_V1: 'zeus_clean_start_v2',
 };
 
 // Authorized email whitelist (used strictly for silent access validation; never displayed or autofilled)
