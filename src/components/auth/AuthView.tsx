@@ -101,8 +101,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
             <button
               type="button"
               onClick={() => { setActiveTab('register'); setErrorMsg(''); setSuccessMsg(''); }}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeTab === 'register' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-                }`}
+              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                activeTab === 'register' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
             >
               <UserCheck className="w-3.5 h-3.5" />
               <span>Create Account</span>
@@ -110,8 +111,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
             <button
               type="button"
               onClick={() => { setActiveTab('login'); setErrorMsg(''); setSuccessMsg(''); }}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeTab === 'login' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-                }`}
+              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                activeTab === 'login' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
             >
               <Lock className="w-3.5 h-3.5" />
               <span>Sign In</span>
