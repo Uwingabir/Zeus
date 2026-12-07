@@ -23,124 +23,143 @@ interface SupabaseModalProps {
 
 const SUPABASE_SQL_SCHEMA = `-- ==============================================================
 -- ZEUS ENTERPRISE OPERATING SYSTEM - SUPABASE POSTGRESQL SCHEMA
--- Official Cloud Synchronization Schema for Domari Labs Tech
+-- Run once in Supabase Dashboard -> SQL Editor -> New Query
 -- ==============================================================
 
--- 1. Projects Initiative Table
-CREATE TABLE IF NOT EXISTS projects (
+CREATE TABLE IF NOT EXISTS public.company_domains (
+  id TEXT PRIMARY KEY DEFAULT ('dom-' || extract(epoch from now())::bigint::text),
+  domain TEXT UNIQUE NOT NULL,
+  company_name TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+INSERT INTO public.company_domains (id, domain, company_name)
+VALUES ('dom-domarilabs', 'domarilabs.tech', 'Domari Labs')
+ON CONFLICT (domain) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.users (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  role TEXT NOT NULL,
+  domain TEXT NOT NULL DEFAULT 'domarilabs.tech',
+  department TEXT DEFAULT 'General',
+  status TEXT DEFAULT 'Active',
+  "lastLogin" TEXT,
+  "passwordHash" TEXT,
+  avatar TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.projects (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   client TEXT NOT NULL,
-  stage TEXT NOT NULL,
-  status TEXT NOT NULL,
-  budget TEXT NOT NULL,
-  deadline TEXT NOT NULL,
-  lead TEXT NOT NULL,
-  priority TEXT NOT NULL,
-  completion NUMERIC DEFAULT 0,
+  stage TEXT NOT NULL DEFAULT 'Ideation',
+  status TEXT NOT NULL DEFAULT 'In Progress',
+  budget TEXT,
+  deadline TEXT,
+  lead TEXT,
+  priority TEXT DEFAULT 'Medium',
+  completion INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2. Enterprise Products Table
-CREATE TABLE IF NOT EXISTS products (
+CREATE TABLE IF NOT EXISTS public.products (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  stage TEXT NOT NULL,
-  progress NUMERIC DEFAULT 0,
-  lead TEXT NOT NULL,
-  category TEXT NOT NULL,
-  version TEXT NOT NULL,
-  description TEXT
+  stage TEXT NOT NULL DEFAULT 'Planning',
+  progress INTEGER DEFAULT 0,
+  lead TEXT,
+  category TEXT,
+  version TEXT DEFAULT 'v1.0.0',
+  description TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 3. Institutional Clients Table
-CREATE TABLE IF NOT EXISTS clients (
+CREATE TABLE IF NOT EXISTS public.clients (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  industry TEXT NOT NULL,
-  contact_person TEXT,
+  industry TEXT,
+  "contactPerson" TEXT,
   email TEXT,
   phone TEXT,
-  status TEXT NOT NULL,
-  contract_value TEXT,
-  active_projects INTEGER DEFAULT 0,
+  status TEXT DEFAULT 'Active',
+  "contractValue" TEXT,
+  "activeProjects" INTEGER DEFAULT 1,
   location TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 4. Unified Workforce & Alumni Table
-CREATE TABLE IF NOT EXISTS employees (
+CREATE TABLE IF NOT EXISTS public.employees (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   role TEXT NOT NULL,
-  department TEXT NOT NULL,
-  email TEXT NOT NULL,
-  status TEXT NOT NULL,
-  time_worked_together TEXT NOT NULL,
-  join_date TEXT,
+  department TEXT,
+  email TEXT,
+  status TEXT NOT NULL DEFAULT 'Active',
+  "timeWorkedTogether" TEXT NOT NULL,
+  "joinDate" TEXT,
   location TEXT,
   type TEXT,
-  projects_count INTEGER DEFAULT 0,
+  "projectsCount" INTEGER DEFAULT 0,
+  "performanceScore" TEXT,
   notes TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 5. Enterprise Documents & Governance Table
-CREATE TABLE IF NOT EXISTS documents (
+CREATE TABLE IF NOT EXISTS public.documents (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
-  category TEXT NOT NULL,
-  file_type TEXT,
+  category TEXT,
+  "fileType" TEXT,
   size TEXT,
-  access_level TEXT NOT NULL,
-  author TEXT NOT NULL,
-  is_pinned BOOLEAN DEFAULT FALSE,
-  updated_at TEXT,
+  "accessLevel" TEXT DEFAULT 'Internal',
+  author TEXT,
+  "isPinned" BOOLEAN DEFAULT FALSE,
+  "updatedAt" TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 6. Operational Templates Table
-CREATE TABLE IF NOT EXISTS templates (
+CREATE TABLE IF NOT EXISTS public.templates (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
-  category TEXT NOT NULL,
-  format TEXT NOT NULL,
-  downloads_count INTEGER DEFAULT 0,
-  description TEXT
+  category TEXT,
+  format TEXT,
+  "downloadsCount" INTEGER DEFAULT 0,
+  description TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 7. University Internship Candidates Table
-CREATE TABLE IF NOT EXISTS internships (
+CREATE TABLE IF NOT EXISTS public.internships (
   id TEXT PRIMARY KEY,
-  candidate_name TEXT NOT NULL,
-  email TEXT NOT NULL,
-  institution TEXT NOT NULL,
-  track TEXT NOT NULL,
-  applied_date TEXT,
-  status TEXT NOT NULL,
+  "candidateName" TEXT NOT NULL,
+  email TEXT,
+  institution TEXT,
+  track TEXT,
+  "appliedDate" TEXT,
+  status TEXT DEFAULT 'Reviewing',
   mentor TEXT,
-  assigned_project TEXT,
-  evaluation_score TEXT,
+  "assignedProject" TEXT,
+  "evaluationScore" TEXT,
   gpa TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 8. KMS Encrypted Credentials Table
-CREATE TABLE IF NOT EXISTS credentials (
+CREATE TABLE IF NOT EXISTS public.credentials (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
-  service TEXT NOT NULL,
-  environment TEXT NOT NULL,
-  username TEXT NOT NULL,
-  encrypted_secret TEXT NOT NULL,
+  service TEXT,
+  environment TEXT DEFAULT 'Production',
+  username TEXT,
+  "encryptedSecret" TEXT NOT NULL,
   notes TEXT,
-  last_updated TEXT,
-  updated_by TEXT,
+  "lastUpdated" TEXT,
+  "updatedBy" TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 9. Comprehensive Audit Security Logs Table
-CREATE TABLE IF NOT EXISTS audit_logs (
+CREATE TABLE IF NOT EXISTS public.audit_logs (
   id TEXT PRIMARY KEY,
   event_type TEXT NOT NULL,
   user_email TEXT NOT NULL,
@@ -148,27 +167,34 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Enable Row Level Security (RLS)
-ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
-ALTER TABLE products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE clients ENABLE ROW LEVEL SECURITY;
-ALTER TABLE employees ENABLE ROW LEVEL SECURITY;
-ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE templates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE internships ENABLE ROW LEVEL SECURITY;
-ALTER TABLE credentials ENABLE ROW LEVEL SECURITY;
-ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.company_domains ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.clients ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.employees ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.internships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.credentials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
--- Allow anon read/write for demo/institutional access
-CREATE POLICY "Allow anon read all" ON projects FOR ALL TO anon USING (true) WITH CHECK (true);
-CREATE POLICY "Allow anon read all products" ON products FOR ALL TO anon USING (true) WITH CHECK (true);
-CREATE POLICY "Allow anon read all clients" ON clients FOR ALL TO anon USING (true) WITH CHECK (true);
-CREATE POLICY "Allow anon read all employees" ON employees FOR ALL TO anon USING (true) WITH CHECK (true);
-CREATE POLICY "Allow anon read all documents" ON documents FOR ALL TO anon USING (true) WITH CHECK (true);
-CREATE POLICY "Allow anon read all templates" ON templates FOR ALL TO anon USING (true) WITH CHECK (true);
-CREATE POLICY "Allow anon read all internships" ON internships FOR ALL TO anon USING (true) WITH CHECK (true);
-CREATE POLICY "Allow anon read all credentials" ON credentials FOR ALL TO anon USING (true) WITH CHECK (true);
-CREATE POLICY "Allow anon read all audit_logs" ON audit_logs FOR ALL TO anon USING (true) WITH CHECK (true);
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY[
+    'company_domains', 'users', 'projects', 'products', 'clients',
+    'employees', 'documents', 'templates', 'internships', 'credentials', 'audit_logs'
+  ]
+  LOOP
+    EXECUTE format('DROP POLICY IF EXISTS "zeus_app_access_%I" ON public.%I', tbl, tbl);
+    EXECUTE format(
+      'CREATE POLICY "zeus_app_access_%I" ON public.%I FOR ALL TO anon, authenticated USING (true) WITH CHECK (true)',
+      tbl, tbl
+    );
+  END LOOP;
+END $$;
 `;
 
 export const SupabaseModal: React.FC<SupabaseModalProps> = ({

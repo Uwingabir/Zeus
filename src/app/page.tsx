@@ -16,7 +16,7 @@ import {
 import { AuthManager } from '@/lib/auth';
 import { Store } from '@/lib/store';
 import { Security } from '@/lib/security';
-import { SupabaseClientManager } from '@/lib/supabase';
+import { SupabaseClientManager, SupabaseDB } from '@/lib/supabase';
 import { Toast } from '@/components/ui/Toast';
 import { AuthView } from '@/components/auth/AuthView';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -87,6 +87,45 @@ export default function ZeusApp() {
     setToast({ message, type });
   }, []);
 
+  const syncFromCloud = useCallback(async () => {
+    if (!SupabaseDB.isConfigured()) return;
+    try {
+      const [
+        cloudUsers,
+        cloudProjects,
+        cloudProducts,
+        cloudClients,
+        cloudEmployees,
+        cloudDocuments,
+        cloudTemplates,
+        cloudInternships,
+        cloudCredentials,
+      ] = await Promise.all([
+        SupabaseDB.fetchAll<User>('users'),
+        SupabaseDB.fetchAll<Project>('projects'),
+        SupabaseDB.fetchAll<Product>('products'),
+        SupabaseDB.fetchAll<Client>('clients'),
+        SupabaseDB.fetchAll<Employee>('employees'),
+        SupabaseDB.fetchAll<DocumentItem>('documents'),
+        SupabaseDB.fetchAll<TemplateItem>('templates'),
+        SupabaseDB.fetchAll<InternshipCandidate>('internships'),
+        SupabaseDB.fetchAll<CredentialItem>('credentials'),
+      ]);
+
+      if (cloudUsers) { setUsers(cloudUsers); Store.saveUsers(cloudUsers); }
+      if (cloudProjects) { setProjects(cloudProjects); Store.saveProjects(cloudProjects); }
+      if (cloudProducts) { setProducts(cloudProducts); Store.saveProducts(cloudProducts); }
+      if (cloudClients) { setClients(cloudClients); Store.saveClients(cloudClients); }
+      if (cloudEmployees) { setEmployees(cloudEmployees); Store.saveEmployees(cloudEmployees); }
+      if (cloudDocuments) { setDocuments(cloudDocuments); Store.saveDocuments(cloudDocuments); }
+      if (cloudTemplates) { setTemplates(cloudTemplates); Store.saveTemplates(cloudTemplates); }
+      if (cloudInternships) { setInternships(cloudInternships); Store.saveInternships(cloudInternships); }
+      if (cloudCredentials) { setCredentials(cloudCredentials); Store.saveCredentials(cloudCredentials); }
+    } catch (e) {
+      console.warn('Supabase cloud sync skipped:', e);
+    }
+  }, []);
+
   // Initialize Data
   useEffect(() => {
     const initial = Store.getInitialState();
@@ -105,7 +144,9 @@ export default function ZeusApp() {
 
     setIsVaultUnlocked(Security.isUnlocked());
     setIsLoading(false);
-  }, []);
+
+    syncFromCloud();
+  }, [syncFromCloud]);
 
   // Global Keyboard Shortcuts (Ctrl+K / Cmd+K)
   useEffect(() => {
@@ -628,7 +669,10 @@ export default function ZeusApp() {
       <SupabaseModal
         isOpen={isSupabaseModalOpen}
         onClose={() => setIsSupabaseModalOpen(false)}
-        onConfigSaved={() => showToast('Supabase settings saved', 'success')}
+        onConfigSaved={() => {
+          showToast('Supabase connected! Syncing records...', 'success');
+          syncFromCloud();
+        }}
       />
 
       <CommandPalette
