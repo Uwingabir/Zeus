@@ -45,6 +45,7 @@ export interface Product {
   category: string;
   version: string;
   description: string;
+  created_at?: string;
 }
 
 export interface Client {

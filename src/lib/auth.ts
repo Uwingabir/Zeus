@@ -97,16 +97,16 @@ export const Auth = {
       };
     }
 
-    // Prevent account takeover: do not allow re-registering an already activated account
-    const existingAccount = existingUsers.find((u) => u.email.toLowerCase() === trimmedEmail && u.passwordHash);
-    if (existingAccount) {
+    // Check shared Supabase database first so accounts are globally unique across all devices
+    const cloudExisting = await SupabaseDB.findUserByEmail<User>(trimmedEmail);
+    const localExisting = existingUsers.find((u) => u.email.toLowerCase() === trimmedEmail && u.passwordHash);
+    if ((cloudExisting && cloudExisting.passwordHash) || localExisting) {
       return {
         success: false,
         message: 'An account for this email already exists. Please use Sign In instead.',
       };
     }
 
-    // Hash password with email-bound salt so identical passwords never produce identical hashes
     const passwordHash = await Security.sha256(`${trimmedEmail}:${password}`);
 
     const userProfile: User = {
@@ -123,8 +123,19 @@ export const Auth = {
       created_at: new Date().toISOString(),
     };
 
-    const users = existingUsers.filter((u) => u.email.toLowerCase() !== trimmedEmail);
-    users.push(userProfile);
+    // Save to shared Supabase database
+    if (cloudExisting && !cloudExisting.passwordHash) {
+      userProfile.id = cloudExisting.id;
+      await SupabaseDB.update('users', cloudExisting.id, userProfile);
+    } else {
+      await SupabaseDB.insert('users', userProfile);
+    }
+
+    // Pull latest shared users list from Supabase (fallback to local merge)
+    const cloudUsers = await SupabaseDB.fetchAll<User>('users');
+    const users = cloudUsers && cloudUsers.length > 0
+      ? cloudUsers
+      : [...existingUsers.filter((u) => u.email.toLowerCase() !== trimmedEmail), userProfile];
 
     if (typeof window !== 'undefined') {
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
@@ -132,7 +143,6 @@ export const Auth = {
       localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, 'tok_' + Math.random().toString(36).substring(2));
     }
 
-    SupabaseDB.insert('users', userProfile);
     SupabaseDB.logAudit('ACCOUNT_REGISTERED', trimmedEmail, `Account activated for ${userProfile.name}`);
 
     return {
@@ -163,23 +173,28 @@ export const Auth = {
       return { success: false, message: 'Please provide both your email and password.' };
     }
 
-    // Also inspect localStorage in case users were just registered
-    let allUsers = usersList;
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEYS.USERS);
-        if (stored) {
-          const parsed: User[] = JSON.parse(stored);
-          if (parsed.length >= allUsers.length) {
-            allUsers = parsed;
+    // Always look up the user in the shared Supabase database first so accounts work across every device
+    let user = await SupabaseDB.findUserByEmail<User>(trimmedEmail);
+
+    // Fallback to local cache only if Supabase lookup returned nothing
+    if (!user) {
+      let allUsers = usersList;
+      if (typeof window !== 'undefined') {
+        try {
+          const stored = localStorage.getItem(STORAGE_KEYS.USERS);
+          if (stored) {
+            const parsed: User[] = JSON.parse(stored);
+            if (parsed.length >= allUsers.length) {
+              allUsers = parsed;
+            }
           }
+        } catch {
+          // ignore
         }
-      } catch {
-        // fallback to passed usersList
       }
+      user = allUsers.find((u) => u.email.toLowerCase() === trimmedEmail) || null;
     }
 
-    const user = allUsers.find((u) => u.email.toLowerCase() === trimmedEmail);
     const isAuthorized = this.isAuthorizedBoardMember(trimmedEmail);
 
     let isValidPassword = false;
@@ -204,7 +219,6 @@ export const Auth = {
         };
       }
       SupabaseDB.logAudit('FAILED_LOGIN_ATTEMPT', trimmedEmail, `Authentication rejected (${remaining} attempts left)`);
-      // Generic message prevents account/email enumeration
       return {
         success: false,
         message: `Invalid email or password. If you haven't created an account yet, please use Create Account first. (${remaining} attempt${remaining === 1 ? '' : 's'} remaining)`,
@@ -214,9 +228,9 @@ export const Auth = {
     const activeUser: User = { ...user, lastLogin: 'Just now' };
     this.loginAttempts = 0;
 
+    await SupabaseDB.update('users', activeUser.id, { lastLogin: 'Just now' });
+
     if (typeof window !== 'undefined') {
-      const updatedUsers = allUsers.map((u) => (u.id === activeUser.id ? activeUser : u));
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(updatedUsers));
       localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(activeUser));
       localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, 'tok_' + Math.random().toString(36).substring(2));
     }

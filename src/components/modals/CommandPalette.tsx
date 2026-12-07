@@ -13,10 +13,8 @@ import {
   KeyRound,
   ShieldCheck,
   Plus,
-  Database,
   LogOut,
   X,
-  Sliders,
 } from 'lucide-react';
 import { ViewType } from '@/types';
 
@@ -175,16 +173,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       icon: <Plus className="w-4 h-4 text-blue-400" />,
       action: () => {
         onAction('openAddEmployee');
-        onClose();
-      },
-    },
-    {
-      id: 'act-supabase',
-      title: 'Configure Supabase Cloud Database & Schema',
-      category: 'Actions',
-      icon: <Database className="w-4 h-4 text-emerald-400" />,
-      action: () => {
-        onAction('openSupabase');
         onClose();
       },
     },

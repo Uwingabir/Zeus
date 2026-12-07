@@ -6,14 +6,17 @@
 const SupabaseDB = {
   client: null,
 
+  DEFAULT_URL: 'https://quumxhnilzfsjefsksli.supabase.co',
+  DEFAULT_KEY: 'sb_publishable_wVWZSAYsQnJn3JUqKYrmQw_f9g9gOrZ',
+
   STORAGE_KEYS: {
     URL: 'zeus_supabase_url',
     KEY: 'zeus_supabase_key'
   },
 
   init() {
-    const url = localStorage.getItem(this.STORAGE_KEYS.URL);
-    const key = localStorage.getItem(this.STORAGE_KEYS.KEY);
+    const url = this.DEFAULT_URL;
+    const key = this.DEFAULT_KEY;
 
     if (url && key && window.supabase) {
       try {

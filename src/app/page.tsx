@@ -41,7 +41,6 @@ import { SecurityPinModal } from '@/components/credentials/SecurityPinModal';
 import { AddCredentialModal } from '@/components/credentials/AddCredentialModal';
 import { UsersView } from '@/components/users/UsersView';
 import { AddUserModal } from '@/components/users/AddUserModal';
-import { SupabaseModal } from '@/components/modals/SupabaseModal';
 import { CommandPalette } from '@/components/modals/CommandPalette';
 
 export default function ZeusApp() {
@@ -49,7 +48,7 @@ export default function ZeusApp() {
   const [activeView, setActiveView] = useState<ViewType>('dashboard');
   const [isLoading, setIsLoading] = useState(true);
 
-  // Core Data Collections
+  // Core Shared Data Collections (backed by shared Supabase PostgreSQL database)
   const [projects, setProjects] = useState<Project[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -74,7 +73,6 @@ export default function ZeusApp() {
   const [isAddCredentialOpen, setIsAddCredentialOpen] = useState(false);
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
-  const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [progressTarget, setProgressTarget] = useState<
     { type: 'project'; item: Project } | { type: 'product'; item: Product } | null
@@ -87,6 +85,7 @@ export default function ZeusApp() {
     setToast({ message, type });
   }, []);
 
+  // Pull authoritative shared workspace state from Supabase
   const syncFromCloud = useCallback(async () => {
     if (!SupabaseDB.isConfigured()) return;
     try {
@@ -112,41 +111,96 @@ export default function ZeusApp() {
         SupabaseDB.fetchAll<CredentialItem>('credentials'),
       ]);
 
-      if (cloudUsers) { setUsers(cloudUsers); Store.saveUsers(cloudUsers); }
-      if (cloudProjects) { setProjects(cloudProjects); Store.saveProjects(cloudProjects); }
-      if (cloudProducts) { setProducts(cloudProducts); Store.saveProducts(cloudProducts); }
-      if (cloudClients) { setClients(cloudClients); Store.saveClients(cloudClients); }
-      if (cloudEmployees) { setEmployees(cloudEmployees); Store.saveEmployees(cloudEmployees); }
-      if (cloudDocuments) { setDocuments(cloudDocuments); Store.saveDocuments(cloudDocuments); }
-      if (cloudTemplates) { setTemplates(cloudTemplates); Store.saveTemplates(cloudTemplates); }
-      if (cloudInternships) { setInternships(cloudInternships); Store.saveInternships(cloudInternships); }
-      if (cloudCredentials) { setCredentials(cloudCredentials); Store.saveCredentials(cloudCredentials); }
+      if (cloudUsers !== null) { setUsers(cloudUsers); Store.saveUsers(cloudUsers); }
+      if (cloudProjects !== null) { setProjects(cloudProjects); Store.saveProjects(cloudProjects); }
+      if (cloudProducts !== null) { setProducts(cloudProducts); Store.saveProducts(cloudProducts); }
+      if (cloudClients !== null) { setClients(cloudClients); Store.saveClients(cloudClients); }
+      if (cloudEmployees !== null) { setEmployees(cloudEmployees); Store.saveEmployees(cloudEmployees); }
+      if (cloudDocuments !== null) { setDocuments(cloudDocuments); Store.saveDocuments(cloudDocuments); }
+      if (cloudTemplates !== null) { setTemplates(cloudTemplates); Store.saveTemplates(cloudTemplates); }
+      if (cloudInternships !== null) { setInternships(cloudInternships); Store.saveInternships(cloudInternships); }
+      if (cloudCredentials !== null) { setCredentials(cloudCredentials); Store.saveCredentials(cloudCredentials); }
     } catch (e) {
-      console.warn('Supabase cloud sync skipped:', e);
+      console.warn('Shared database sync warning:', e);
     }
   }, []);
 
-  // Initialize Data
+  // Initialize Data from local cache first, then immediately hydrate from shared Supabase DB
   useEffect(() => {
-    const initial = Store.getInitialState();
-    setProjects(initial.projects);
-    setProducts(initial.products);
-    setClients(initial.clients);
-    setEmployees(initial.employees);
-    setDocuments(initial.documents);
-    setTemplates(initial.templates);
-    setInternships(initial.internships);
-    setCredentials(initial.credentials);
-    setUsers(initial.users);
+    let active = true;
+    const init = async () => {
+      const initial = Store.getInitialState();
+      if (!active) return;
+      setProjects(initial.projects);
+      setProducts(initial.products);
+      setClients(initial.clients);
+      setEmployees(initial.employees);
+      setDocuments(initial.documents);
+      setTemplates(initial.templates);
+      setInternships(initial.internships);
+      setCredentials(initial.credentials);
+      setUsers(initial.users);
 
-    const user = AuthManager.getCurrentUser();
-    setCurrentUser(user);
+      const user = AuthManager.getCurrentUser();
+      setCurrentUser(user);
+      setIsVaultUnlocked(Security.isUnlocked());
 
-    setIsVaultUnlocked(Security.isUnlocked());
-    setIsLoading(false);
-
-    syncFromCloud();
+      await syncFromCloud();
+      if (active) setIsLoading(false);
+    };
+    init();
+    return () => {
+      active = false;
+    };
   }, [syncFromCloud]);
+
+  // Real-time & automatic background sync so every user always sees everyone else's changes
+  useEffect(() => {
+    if (!currentUser) return;
+
+    // 1. Periodic silent refresh every 6 seconds
+    const intervalId = setInterval(() => {
+      syncFromCloud();
+    }, 6000);
+
+    // 2. Refresh immediately when returning to the browser tab
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncFromCloud();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    // 3. Supabase Realtime subscription (instant push updates if enabled in Supabase)
+    const client = SupabaseDB.getClient();
+    const channel = client
+      ? client
+          .channel('zeus-shared-workspace')
+          .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+            syncFromCloud();
+          })
+          .subscribe()
+      : null;
+
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      if (client && channel) {
+        client.removeChannel(channel);
+      }
+    };
+  }, [currentUser, syncFromCloud]);
+
+  // Refresh shared data whenever navigating between sections
+  const handleNavigate = useCallback(
+    (view: ViewType) => {
+      setActiveView(view);
+      syncFromCloud();
+    },
+    [syncFromCloud]
+  );
 
   // Global Keyboard Shortcuts (Ctrl+K / Cmd+K)
   useEffect(() => {
@@ -161,14 +215,12 @@ export default function ZeusApp() {
   }, []);
 
   // Auth Callbacks
-  const handleAuthSuccess = (user: User, updatedUsers?: User[]) => {
+  const handleAuthSuccess = async (user: User, updatedUsers?: User[]) => {
     setCurrentUser(user);
     if (updatedUsers) {
       setUsers(updatedUsers);
-    } else {
-      const fresh = Store.getInitialState();
-      setUsers(fresh.users);
     }
+    await syncFromCloud();
     showToast(`Welcome, ${user.name} (${user.role})`, 'success');
   };
 
@@ -193,26 +245,32 @@ export default function ZeusApp() {
   };
 
   // Projects Handlers
-  const handleAddProject = (newProject: Project) => {
+  const handleAddProject = async (newProject: Project) => {
     const updated = [newProject, ...projects];
     setProjects(updated);
     Store.saveProjects(updated);
-    SupabaseClientManager.insertRecord('projects', newProject);
+    const saved = await SupabaseClientManager.insertRecord('projects', newProject);
     SupabaseClientManager.logAudit('PROJECT_CREATE', currentUser?.email || 'admin', `Created project ${newProject.name}`);
-    showToast(`Project "${newProject.name}" added successfully`, 'success');
+    if (saved) {
+      showToast(`Project "${newProject.name}" saved to shared workspace`, 'success');
+      syncFromCloud();
+    } else {
+      showToast(`Project saved locally (cloud sync failed — please retry)`, 'error');
+    }
   };
 
-  const handleSaveProjectProgress = (updatedProject: Project) => {
+  const handleSaveProjectProgress = async (updatedProject: Project) => {
     const updated = projects.map((p) => (p.id === updatedProject.id ? updatedProject : p));
     setProjects(updated);
     Store.saveProjects(updated);
-    SupabaseClientManager.updateRecord('projects', updatedProject.id, updatedProject);
+    await SupabaseClientManager.updateRecord('projects', updatedProject.id, updatedProject);
     SupabaseClientManager.logAudit(
       'PROJECT_PROGRESS_UPDATE',
       currentUser?.email || 'admin',
       `Updated ${updatedProject.name} to ${updatedProject.completion}% (${updatedProject.stage})`
     );
     showToast(`Updated "${updatedProject.name}" to ${updatedProject.completion}%`, 'success');
+    syncFromCloud();
   };
 
   const handleAdvanceProjectStage = (projectId: string) => {
@@ -235,159 +293,180 @@ export default function ZeusApp() {
     handleSaveProjectProgress(updatedProject);
   };
 
-  const handleDeleteProject = (projectId: string) => {
+  const handleDeleteProject = async (projectId: string) => {
     const proj = projects.find((p) => p.id === projectId);
     const updated = projects.filter((p) => p.id !== projectId);
     setProjects(updated);
     Store.saveProjects(updated);
-    SupabaseClientManager.deleteRecord('projects', projectId);
+    await SupabaseClientManager.deleteRecord('projects', projectId);
     SupabaseClientManager.logAudit('PROJECT_DELETE', currentUser?.email || 'admin', `Deleted project ${proj?.name || projectId}`);
     showToast('Project deleted', 'info');
+    syncFromCloud();
   };
 
   // Products Handlers
-  const handleAddProduct = (newProduct: Product) => {
+  const handleAddProduct = async (newProduct: Product) => {
     const updated = [newProduct, ...products];
     setProducts(updated);
     Store.saveProducts(updated);
-    SupabaseClientManager.insertRecord('products', newProduct);
+    await SupabaseClientManager.insertRecord('products', newProduct);
     showToast(`Product "${newProduct.name}" added`, 'success');
+    syncFromCloud();
   };
 
-  const handleDeleteProduct = (productId: string) => {
+  const handleDeleteProduct = async (productId: string) => {
     const updated = products.filter((p) => p.id !== productId);
     setProducts(updated);
     Store.saveProducts(updated);
-    SupabaseClientManager.deleteRecord('products', productId);
+    await SupabaseClientManager.deleteRecord('products', productId);
     showToast('Product removed', 'info');
+    syncFromCloud();
   };
 
-  const handleSaveProductProgress = (updatedProduct: Product) => {
+  const handleSaveProductProgress = async (updatedProduct: Product) => {
     const updated = products.map((p) => (p.id === updatedProduct.id ? updatedProduct : p));
     setProducts(updated);
     Store.saveProducts(updated);
-    SupabaseClientManager.updateRecord('products', updatedProduct.id, updatedProduct);
+    await SupabaseClientManager.updateRecord('products', updatedProduct.id, updatedProduct);
     SupabaseClientManager.logAudit(
       'PRODUCT_PROGRESS_UPDATE',
       currentUser?.email || 'admin',
       `Updated product ${updatedProduct.name} to ${updatedProduct.progress}%`
     );
     showToast(`Updated product "${updatedProduct.name}" to ${updatedProduct.progress}%`, 'success');
+    syncFromCloud();
   };
 
   // Clients Handlers
-  const handleAddClient = (newClient: Client) => {
+  const handleAddClient = async (newClient: Client) => {
     const updated = [newClient, ...clients];
     setClients(updated);
     Store.saveClients(updated);
-    SupabaseClientManager.insertRecord('clients', newClient);
+    await SupabaseClientManager.insertRecord('clients', newClient);
     SupabaseClientManager.logAudit('CLIENT_ADD', currentUser?.email || 'admin', `Added client ${newClient.name}`);
     showToast(`Client "${newClient.name}" saved`, 'success');
+    syncFromCloud();
   };
 
-  const handleDeleteClient = (clientId: string) => {
+  const handleDeleteClient = async (clientId: string) => {
     const updated = clients.filter((c) => c.id !== clientId);
     setClients(updated);
     Store.saveClients(updated);
-    SupabaseClientManager.deleteRecord('clients', clientId);
+    await SupabaseClientManager.deleteRecord('clients', clientId);
     showToast('Client removed', 'info');
+    syncFromCloud();
   };
 
   // Employees Handlers
-  const handleAddEmployee = (newEmp: Employee) => {
+  const handleAddEmployee = async (newEmp: Employee) => {
     const updated = [newEmp, ...employees];
     setEmployees(updated);
     Store.saveEmployees(updated);
-    SupabaseClientManager.insertRecord('employees', newEmp);
+    await SupabaseClientManager.insertRecord('employees', newEmp);
     SupabaseClientManager.logAudit('EMPLOYEE_ADD', currentUser?.email || 'admin', `Added workforce member ${newEmp.name}`);
     showToast(`Added ${newEmp.name} to workforce roster`, 'success');
+    syncFromCloud();
   };
 
-  const handleDeleteEmployee = (empId: string) => {
+  const handleDeleteEmployee = async (empId: string) => {
     const updated = employees.filter((e) => e.id !== empId);
     setEmployees(updated);
     Store.saveEmployees(updated);
-    SupabaseClientManager.deleteRecord('employees', empId);
+    await SupabaseClientManager.deleteRecord('employees', empId);
     showToast('Person removed from roster', 'info');
+    syncFromCloud();
   };
 
   // Documents Handlers
-  const handleAddDocument = (newDoc: DocumentItem) => {
+  const handleAddDocument = async (newDoc: DocumentItem) => {
     const updated = [newDoc, ...documents];
     setDocuments(updated);
     Store.saveDocuments(updated);
-    SupabaseClientManager.insertRecord('documents', newDoc);
+    await SupabaseClientManager.insertRecord('documents', newDoc);
     showToast(`Document "${newDoc.title}" added`, 'success');
+    syncFromCloud();
   };
 
-  const handleDeleteDocument = (docId: string) => {
+  const handleDeleteDocument = async (docId: string) => {
     const updated = documents.filter((d) => d.id !== docId);
     setDocuments(updated);
     Store.saveDocuments(updated);
-    SupabaseClientManager.deleteRecord('documents', docId);
+    await SupabaseClientManager.deleteRecord('documents', docId);
     showToast('Document removed', 'info');
+    syncFromCloud();
   };
 
-  const handleToggleDocPin = (docId: string) => {
-    const updated = documents.map((doc) => (doc.id === docId ? { ...doc, isPinned: !doc.isPinned } : doc));
+  const handleToggleDocPin = async (docId: string) => {
+    const target = documents.find((d) => d.id === docId);
+    const nextPinned = target ? !target.isPinned : true;
+    const updated = documents.map((doc) => (doc.id === docId ? { ...doc, isPinned: nextPinned } : doc));
     setDocuments(updated);
     Store.saveDocuments(updated);
-    showToast('Document pin toggled', 'info');
+    await SupabaseClientManager.updateRecord('documents', docId, { isPinned: nextPinned });
+    showToast('Document pin updated', 'info');
   };
 
   // Templates Handlers
-  const handleAddTemplate = (newTpl: TemplateItem) => {
+  const handleAddTemplate = async (newTpl: TemplateItem) => {
     const updated = [newTpl, ...templates];
     setTemplates(updated);
     Store.saveTemplates(updated);
-    SupabaseClientManager.insertRecord('templates', newTpl);
+    await SupabaseClientManager.insertRecord('templates', newTpl);
     showToast(`Template "${newTpl.title}" added`, 'success');
+    syncFromCloud();
   };
 
-  const handleDeleteTemplate = (tplId: string) => {
+  const handleDeleteTemplate = async (tplId: string) => {
     const updated = templates.filter((t) => t.id !== tplId);
     setTemplates(updated);
     Store.saveTemplates(updated);
-    SupabaseClientManager.deleteRecord('templates', tplId);
+    await SupabaseClientManager.deleteRecord('templates', tplId);
     showToast('Template removed', 'info');
+    syncFromCloud();
   };
 
-  const handleDownloadTemplate = (templateId: string) => {
+  const handleDownloadTemplate = async (templateId: string) => {
+    const target = templates.find((t) => t.id === templateId);
+    const nextCount = (target?.downloadsCount || 0) + 1;
     const updated = templates.map((tpl) =>
-      tpl.id === templateId ? { ...tpl, downloadsCount: tpl.downloadsCount + 1 } : tpl
+      tpl.id === templateId ? { ...tpl, downloadsCount: nextCount } : tpl
     );
     setTemplates(updated);
     Store.saveTemplates(updated);
+    await SupabaseClientManager.updateRecord('templates', templateId, { downloadsCount: nextCount });
     showToast('Template downloaded', 'success');
   };
 
   // Internships Handlers
-  const handleAddCandidate = (newCand: InternshipCandidate) => {
+  const handleAddCandidate = async (newCand: InternshipCandidate) => {
     const updated = [newCand, ...internships];
     setInternships(updated);
     Store.saveInternships(updated);
-    SupabaseClientManager.insertRecord('internships', newCand);
+    await SupabaseClientManager.insertRecord('internships', newCand);
     showToast(`Candidate ${newCand.candidateName} enrolled`, 'success');
+    syncFromCloud();
   };
 
-  const handleUpdateCandidateStatus = (candidateId: string, status: InternshipCandidate['status']) => {
+  const handleUpdateCandidateStatus = async (candidateId: string, status: InternshipCandidate['status']) => {
     const updated = internships.map((c) => (c.id === candidateId ? { ...c, status } : c));
     setInternships(updated);
     Store.saveInternships(updated);
-    SupabaseClientManager.updateRecord('internships', candidateId, { status });
+    await SupabaseClientManager.updateRecord('internships', candidateId, { status });
     showToast(`Candidate status updated to ${status}`, 'success');
+    syncFromCloud();
   };
 
-  const handleDeleteCandidate = (candidateId: string) => {
+  const handleDeleteCandidate = async (candidateId: string) => {
     const updated = internships.filter((c) => c.id !== candidateId);
     setInternships(updated);
     Store.saveInternships(updated);
-    SupabaseClientManager.deleteRecord('internships', candidateId);
+    await SupabaseClientManager.deleteRecord('internships', candidateId);
     showToast('Candidate removed', 'info');
+    syncFromCloud();
   };
 
   // Credentials Handlers
-  const handleAddCredential = (newCred: CredentialItem) => {
+  const handleAddCredential = async (newCred: CredentialItem) => {
     const enriched: CredentialItem = {
       ...newCred,
       updatedBy: currentUser?.name || newCred.updatedBy,
@@ -395,33 +474,39 @@ export default function ZeusApp() {
     const updated = [enriched, ...credentials];
     setCredentials(updated);
     Store.saveCredentials(updated);
-    SupabaseClientManager.insertRecord('credentials', enriched);
+    await SupabaseClientManager.insertRecord('credentials', enriched);
     SupabaseClientManager.logAudit('KMS_SECRET_STORE', currentUser?.email || 'admin', `Stored secret for ${enriched.title}`);
     showToast(`Stored credential for ${enriched.title}`, 'success');
+    syncFromCloud();
   };
 
-  const handleDeleteCredential = (credId: string) => {
+  const handleDeleteCredential = async (credId: string) => {
     const updated = credentials.filter((c) => c.id !== credId);
     setCredentials(updated);
     Store.saveCredentials(updated);
-    SupabaseClientManager.deleteRecord('credentials', credId);
+    await SupabaseClientManager.deleteRecord('credentials', credId);
     SupabaseClientManager.logAudit('KMS_SECRET_DELETE', currentUser?.email || 'admin', `Deleted secret ${credId}`);
     showToast('Credential removed from vault', 'info');
+    syncFromCloud();
   };
 
   // Users Handlers
-  const handleAddUser = (newUser: User) => {
+  const handleAddUser = async (newUser: User) => {
     const updated = [newUser, ...users];
     setUsers(updated);
     Store.saveUsers(updated);
+    await SupabaseClientManager.insertRecord('users', newUser);
     showToast(`Authorized ${newUser.name} as ${newUser.role}`, 'success');
+    syncFromCloud();
   };
 
-  const handleDeleteUser = (userId: string) => {
+  const handleDeleteUser = async (userId: string) => {
     const updated = users.filter((u) => u.id !== userId);
     setUsers(updated);
     Store.saveUsers(updated);
+    await SupabaseClientManager.deleteRecord('users', userId);
     showToast('User account revoked', 'info');
+    syncFromCloud();
   };
 
   // Command Palette Action dispatcher
@@ -435,9 +520,6 @@ export default function ZeusApp() {
         break;
       case 'openAddEmployee':
         setIsAddEmployeeOpen(true);
-        break;
-      case 'openSupabase':
-        setIsSupabaseModalOpen(true);
         break;
       case 'openPinModal':
         setIsPinModalOpen(true);
@@ -482,7 +564,7 @@ export default function ZeusApp() {
       {/* Left Sidebar */}
       <Sidebar
         activeView={activeView}
-        onNavigate={setActiveView}
+        onNavigate={handleNavigate}
         currentUser={currentUser}
         onLogout={handleSignOut}
       />
@@ -494,7 +576,6 @@ export default function ZeusApp() {
           activeView={activeView}
           currentUser={currentUser}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-          onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
           onOpenSecurityModal={() => setIsPinModalOpen(true)}
           onLockVault={handleVaultLocked}
         />
@@ -509,7 +590,7 @@ export default function ZeusApp() {
                 employees={employees}
                 products={products}
                 credentials={credentials}
-                onNavigate={setActiveView}
+                onNavigate={handleNavigate}
                 onOpenAddProduct={() => setIsAddProductOpen(true)}
                 onDeleteProduct={handleDeleteProduct}
                 onOpenUpdateProductProgress={(productId) => {
@@ -666,19 +747,10 @@ export default function ZeusApp() {
         onUnlockSuccess={handleVaultUnlocked}
       />
 
-      <SupabaseModal
-        isOpen={isSupabaseModalOpen}
-        onClose={() => setIsSupabaseModalOpen(false)}
-        onConfigSaved={() => {
-          showToast('Supabase connected! Syncing records...', 'success');
-          syncFromCloud();
-        }}
-      />
-
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
-        onNavigate={setActiveView}
+        onNavigate={handleNavigate}
         onAction={handlePaletteAction}
       />
     </div>

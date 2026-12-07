@@ -1,19 +1,19 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { STORAGE_KEYS } from './constants';
+
+// Shared production Supabase configuration (public publishable key — safe for browser clients)
+const SHARED_SUPABASE_URL =
+  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://quumxhnilzfsjefsksli.supabase.co';
+const SHARED_SUPABASE_ANON_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_wVWZSAYsQnJn3JUqKYrmQw_f9g9gOrZ';
 
 let clientInstance: SupabaseClient | null = null;
 
 export const SupabaseDB = {
   getConfig(): { url: string; key: string } {
-    if (typeof window === 'undefined') {
-      return {
-        url: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-        key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
-      };
-    }
-    const url = localStorage.getItem(STORAGE_KEYS.SUPABASE_URL) || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-    const key = localStorage.getItem(STORAGE_KEYS.SUPABASE_KEY) || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-    return { url, key };
+    return {
+      url: SHARED_SUPABASE_URL,
+      key: SHARED_SUPABASE_ANON_KEY,
+    };
   },
 
   isConfigured(): boolean {
@@ -36,24 +36,21 @@ export const SupabaseDB = {
     return null;
   },
 
-  saveConfig(url: string, key: string): void {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEYS.SUPABASE_URL, url.trim());
-      localStorage.setItem(STORAGE_KEYS.SUPABASE_KEY, key.trim());
-      clientInstance = null; // Reset cached client
-    }
-  },
-
-  async testConnection(url: string, key: string): Promise<{ success: boolean; message: string }> {
+  async findUserByEmail<T = any>(email: string): Promise<T | null> {
+    if (!this.isConfigured()) return null;
     try {
-      const client = createClient(url.trim(), key.trim());
-      const { data, error } = await client.from('company_domains').select('*').limit(1);
-      if (error && error.code !== 'PGRST116') {
-        return { success: false, message: error.message || 'Database connection error' };
-      }
-      return { success: true, message: 'Connected to Supabase PostgreSQL database successfully!' };
-    } catch (e: any) {
-      return { success: false, message: e.message || 'Network error connecting to Supabase endpoint.' };
+      const client = this.getClient();
+      if (!client) return null;
+      const { data, error } = await client
+        .from('users')
+        .select('*')
+        .eq('email', email.trim().toLowerCase())
+        .maybeSingle();
+      if (error) throw error;
+      return (data as T) || null;
+    } catch (e) {
+      console.warn('Supabase user lookup failed:', e);
+      return null;
     }
   },
 
@@ -83,9 +80,12 @@ export const SupabaseDB = {
     try {
       const client = this.getClient();
       if (!client) return null;
-      const { data, error } = await client.from(table).select('*').order('created_at', { ascending: false });
+      const { data, error } = await client
+        .from(table)
+        .select('*')
+        .order('created_at', { ascending: false });
       if (error) throw error;
-      return data as T[];
+      return (data as T[]) || [];
     } catch (e) {
       console.warn(`Supabase fetch failed for ${table}:`, e);
       return null;
@@ -136,17 +136,6 @@ export const SupabaseDB = {
 };
 
 export const SupabaseClientManager = {
-  getStoredConfig(): { url: string; anonKey: string } {
-    const cfg = SupabaseDB.getConfig();
-    return { url: cfg.url, anonKey: cfg.key };
-  },
-  setStoredConfig(url: string, key: string): void {
-    SupabaseDB.saveConfig(url, key);
-  },
-  async testConnection(url?: string, key?: string): Promise<{ success: boolean; message: string }> {
-    const cfg = SupabaseDB.getConfig();
-    return SupabaseDB.testConnection(url || cfg.url, key || cfg.key);
-  },
   async logAudit(eventType: string, userEmail: string, details: string): Promise<void> {
     return SupabaseDB.logAudit(eventType, userEmail, details);
   },
@@ -160,5 +149,3 @@ export const SupabaseClientManager = {
     return SupabaseDB.delete(table, id);
   },
 };
-
-

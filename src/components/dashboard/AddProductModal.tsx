@@ -38,6 +38,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       category: category.trim() || 'General',
       version: version.trim() || 'v1.0.0',
       description: description.trim(),
+      created_at: new Date().toISOString(),
     };
 
     onAddProduct(newProduct);

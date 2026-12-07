@@ -15,7 +15,6 @@ const App = {
     { id: 'internships', label: 'Go to Internship Pipeline', category: 'Navigation', icon: 'graduation-cap', action: () => UI.navigate('internships') },
     { id: 'credentials', label: 'Open Credentials Vault', category: 'Security Restricted', icon: 'key-round', action: () => UI.navigate('credentials') },
     { id: 'users', label: 'Manage Users & Roles', category: 'Navigation', icon: 'user-check', action: () => UI.navigate('users') },
-    { id: 'supabase-settings', label: 'Configure Supabase Cloud Database', category: 'Database', icon: 'database', action: () => UI.openSupabaseModal() },
     { id: 'add-project', label: 'Create New Project', category: 'Quick Action', icon: 'plus-circle', action: () => UI.openAddProjectModal() },
     { id: 'update-progress', label: 'Update Project Progress Manually (10%, 20%, etc.)', category: 'Quick Action', icon: 'percent', action: () => { const prjs = Store.getProjects(); if (prjs.length) UI.openUpdateProjectProgressModal(prjs[0].id); else UI.showToast('No projects available', 'info'); } },
     { id: 'add-client', label: 'Register New Enterprise Client', category: 'Quick Action', icon: 'plus-circle', action: () => UI.openAddClientModal() },

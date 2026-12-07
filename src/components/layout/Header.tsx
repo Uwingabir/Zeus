@@ -1,16 +1,14 @@
 'use client';
 
 import React from 'react';
-import { Search, ShieldAlert, ShieldCheck, Database } from 'lucide-react';
+import { Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { User, ViewType } from '@/types';
 import { Security } from '@/lib/security';
-import { SupabaseDB } from '@/lib/supabase';
 
 interface HeaderProps {
   activeView: ViewType;
   currentUser: User | null;
   onOpenCommandPalette: () => void;
-  onOpenSupabaseModal: () => void;
   onOpenSecurityModal: () => void;
   onLockVault: () => void;
 }
@@ -22,21 +20,18 @@ const VIEW_TITLES: Record<ViewType, { title: string; desc: string }> = {
   employees: { title: 'Employees & Alumni', desc: 'Unified active workforce & historical project collaborators' },
   documents: { title: 'Important Documents', desc: 'Master governance repository & compliance charters' },
   templates: { title: 'Enterprise Templates', desc: 'Operational blueprints, technical specs & legal boilerplate' },
-  internships: { title: 'Internship Pipeline', desc: 'CMU Africa & ALU candidate evaluation & tracking' },
+  internships: { title: 'Internship Pipeline', desc: 'Candidate evaluation & tracking' },
   credentials: { title: 'Credentials Vault', desc: 'Cryptographically secured KMS, production & API secrets' },
-  users: { title: 'Users & Roles', desc: 'Domari Labs corporate directory & authorized board governance' },
+  users: { title: 'Users & Roles', desc: 'Corporate directory & authorized accounts' },
 };
 
 export const Header: React.FC<HeaderProps> = ({
   activeView,
-  currentUser,
   onOpenCommandPalette,
-  onOpenSupabaseModal,
   onOpenSecurityModal,
   onLockVault,
 }) => {
   const isVaultUnlocked = Security.isUnlocked();
-  const isSupabaseConfigured = SupabaseDB.isConfigured();
   const viewInfo = VIEW_TITLES[activeView] || VIEW_TITLES.dashboard;
 
   return (
@@ -66,16 +61,6 @@ export const Header: React.FC<HeaderProps> = ({
           </kbd>
         </button>
 
-        {/* Real Supabase Cloud Database Status & Configuration */}
-        <button
-          onClick={onOpenSupabaseModal}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-slate-300 hover:text-white transition-all shadow-sm"
-          title="Configure Real Supabase Database"
-        >
-          <span className={`status-dot ${isSupabaseConfigured ? 'status-dot-emerald' : 'status-dot-amber'}`} />
-          <span>{isSupabaseConfigured ? 'Supabase Live' : 'Database Cloud'}</span>
-        </button>
-
         {/* Header Security Indicator / Quick Lock */}
         {isVaultUnlocked ? (
           <button
@@ -100,4 +85,3 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
-
