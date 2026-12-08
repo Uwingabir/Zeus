@@ -28,6 +28,7 @@ interface DashboardViewProps {
   credentials: CredentialItem[];
   onNavigate: (view: ViewType) => void;
   onOpenAddProduct: () => void;
+  onEditProduct: (product: Product) => void;
   onDeleteProduct: (productId: string) => void;
   onOpenUpdateProductProgress: (productId: string) => void;
 }
@@ -48,6 +49,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   credentials,
   onNavigate,
   onOpenAddProduct,
+  onEditProduct,
   onDeleteProduct,
   onOpenUpdateProductProgress,
 }) => {
@@ -247,11 +249,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         {product.version}
                       </span>
                       <button
+                        onClick={() => onEditProduct(product)}
+                        className="p-1 text-slate-400 hover:text-indigo-400 transition-colors"
+                        title="Edit product"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
                         onClick={() => onDeleteProduct(product.id)}
                         className="p-1 text-slate-500 hover:text-rose-400 transition-colors"
                         title="Remove product"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>

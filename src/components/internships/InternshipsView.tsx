@@ -7,19 +7,15 @@ import {
   Download,
   Search,
   Award,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  Clock,
   Trash2,
-  UserCheck,
+  Edit3,
 } from 'lucide-react';
 import { InternshipCandidate } from '@/types';
 
 interface InternshipsViewProps {
   candidates: InternshipCandidate[];
   onOpenAddModal: () => void;
+  onEditCandidate: (candidate: InternshipCandidate) => void;
   onUpdateCandidateStatus: (candidateId: string, status: InternshipCandidate['status']) => void;
   onDeleteCandidate: (candidateId: string) => void;
 }
@@ -27,6 +23,7 @@ interface InternshipsViewProps {
 export const InternshipsView: React.FC<InternshipsViewProps> = ({
   candidates,
   onOpenAddModal,
+  onEditCandidate,
   onUpdateCandidateStatus,
   onDeleteCandidate,
 }) => {
@@ -223,6 +220,13 @@ export const InternshipsView: React.FC<InternshipsViewProps> = ({
                           title="Accept Candidate"
                         >
                           Accept
+                        </button>
+                        <button
+                          onClick={() => onEditCandidate(cand)}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600/30 border border-slate-700/60 hover:border-cyan-500/50 text-slate-300 hover:text-cyan-300 transition-all"
+                          title="Edit candidate"
+                        >
+                          <Edit3 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => onDeleteCandidate(cand.id)}

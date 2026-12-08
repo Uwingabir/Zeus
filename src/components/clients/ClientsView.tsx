@@ -9,22 +9,22 @@ import {
   Mail,
   Phone,
   MapPin,
-  ExternalLink,
   Trash2,
-  CheckCircle2,
-  TrendingUp,
+  Edit3,
 } from 'lucide-react';
 import { Client } from '@/types';
 
 interface ClientsViewProps {
   clients: Client[];
   onOpenAddModal: () => void;
+  onEditClient: (client: Client) => void;
   onDeleteClient: (clientId: string) => void;
 }
 
 export const ClientsView: React.FC<ClientsViewProps> = ({
   clients,
   onOpenAddModal,
+  onEditClient,
   onDeleteClient,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -106,7 +106,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {['All', 'Active', 'Partner', 'Prospect'].map((status) => {
             const isSelected = selectedStatus === status;
             return (
@@ -202,13 +202,20 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </div>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-end">
+            <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+              <button
+                onClick={() => onEditClient(client)}
+                className="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/10 transition-colors text-xs font-semibold flex items-center gap-1"
+                title="Edit client"
+              >
+                <Edit3 className="w-3.5 h-3.5" /> Edit
+              </button>
               <button
                 onClick={() => onDeleteClient(client.id)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors text-xs flex items-center gap-1"
+                className="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors text-xs flex items-center gap-1"
                 title="Delete client"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Remove
+                <Trash2 className="w-3.5 h-3.5" /> Delete
               </button>
             </div>
           </div>

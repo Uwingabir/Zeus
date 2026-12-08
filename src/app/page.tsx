@@ -47,6 +47,7 @@ export default function ZeusApp() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeView, setActiveView] = useState<ViewType>('dashboard');
   const [isLoading, setIsLoading] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Core Shared Data Collections (backed by shared Supabase PostgreSQL database)
   const [projects, setProjects] = useState<Project[]>([]);
@@ -62,16 +63,34 @@ export default function ZeusApp() {
   // Security & Vault State
   const [isVaultUnlocked, setIsVaultUnlocked] = useState(false);
 
-  // Modals
+  // Modals & Editing State
   const [isAddProjectOpen, setIsAddProjectOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
+
   const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+
   const [isAddDocumentOpen, setIsAddDocumentOpen] = useState(false);
+  const [editingDocument, setEditingDocument] = useState<DocumentItem | null>(null);
+
   const [isAddTemplateOpen, setIsAddTemplateOpen] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<TemplateItem | null>(null);
+
   const [isAddInternOpen, setIsAddInternOpen] = useState(false);
+  const [editingCandidate, setEditingCandidate] = useState<InternshipCandidate | null>(null);
+
   const [isAddCredentialOpen, setIsAddCredentialOpen] = useState(false);
+  const [editingCredential, setEditingCredential] = useState<CredentialItem | null>(null);
+
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [progressTarget, setProgressTarget] = useState<
@@ -158,12 +177,10 @@ export default function ZeusApp() {
   useEffect(() => {
     if (!currentUser) return;
 
-    // 1. Periodic silent refresh every 6 seconds
     const intervalId = setInterval(() => {
       syncFromCloud();
     }, 6000);
 
-    // 2. Refresh immediately when returning to the browser tab
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
         syncFromCloud();
@@ -172,7 +189,6 @@ export default function ZeusApp() {
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
-    // 3. Supabase Realtime subscription (instant push updates if enabled in Supabase)
     const client = SupabaseDB.getClient();
     const channel = client
       ? client
@@ -197,6 +213,7 @@ export default function ZeusApp() {
   const handleNavigate = useCallback(
     (view: ViewType) => {
       setActiveView(view);
+      setIsMobileMenuOpen(false);
       syncFromCloud();
     },
     [syncFromCloud]
@@ -229,6 +246,7 @@ export default function ZeusApp() {
     setCurrentUser(null);
     Security.lockSession();
     setIsVaultUnlocked(false);
+    setIsMobileMenuOpen(false);
     showToast('Signed out of ZEUS platform', 'info');
   };
 
@@ -244,19 +262,26 @@ export default function ZeusApp() {
     showToast('Vault enclave locked', 'info');
   };
 
-  // Projects Handlers
-  const handleAddProject = async (newProject: Project) => {
-    const updated = [newProject, ...projects];
-    setProjects(updated);
-    Store.saveProjects(updated);
-    const saved = await SupabaseClientManager.insertRecord('projects', newProject);
-    SupabaseClientManager.logAudit('PROJECT_CREATE', currentUser?.email || 'admin', `Created project ${newProject.name}`);
-    if (saved) {
-      showToast(`Project "${newProject.name}" saved to shared workspace`, 'success');
-      syncFromCloud();
+  // ==========================================
+  // PROJECTS: CREATE, EDIT, PROGRESS, DELETE
+  // ==========================================
+  const handleSaveProject = async (project: Project, isEdit: boolean) => {
+    if (isEdit) {
+      const updated = projects.map((p) => (p.id === project.id ? project : p));
+      setProjects(updated);
+      Store.saveProjects(updated);
+      const ok = await SupabaseClientManager.updateRecord('projects', project.id, project);
+      SupabaseClientManager.logAudit('PROJECT_UPDATE', currentUser?.email || 'admin', `Updated project ${project.name}`);
+      showToast(ok ? `Project "${project.name}" updated` : 'Updated locally (cloud sync failed)', ok ? 'success' : 'error');
     } else {
-      showToast(`Project saved locally (cloud sync failed — please retry)`, 'error');
+      const updated = [project, ...projects];
+      setProjects(updated);
+      Store.saveProjects(updated);
+      const ok = await SupabaseClientManager.insertRecord('projects', project);
+      SupabaseClientManager.logAudit('PROJECT_CREATE', currentUser?.email || 'admin', `Created project ${project.name}`);
+      showToast(ok ? `Project "${project.name}" saved to shared workspace` : 'Saved locally (cloud sync failed)', ok ? 'success' : 'error');
     }
+    syncFromCloud();
   };
 
   const handleSaveProjectProgress = async (updatedProject: Project) => {
@@ -283,17 +308,16 @@ export default function ZeusApp() {
     const nextStage = stages[nextIdx];
     const newCompletion = nextIdx === stages.length - 1 ? 100 : Math.max(proj.completion, (nextIdx + 1) * 20);
 
-    const updatedProject: Project = {
+    handleSaveProjectProgress({
       ...proj,
       stage: nextStage,
       completion: newCompletion,
       status: nextStage === 'Live Production' ? 'Completed' : 'In Progress',
-    };
-
-    handleSaveProjectProgress(updatedProject);
+    });
   };
 
   const handleDeleteProject = async (projectId: string) => {
+    if (!window.confirm('Are you sure you want to delete this project?')) return;
     const proj = projects.find((p) => p.id === projectId);
     const updated = projects.filter((p) => p.id !== projectId);
     setProjects(updated);
@@ -304,17 +328,28 @@ export default function ZeusApp() {
     syncFromCloud();
   };
 
-  // Products Handlers
-  const handleAddProduct = async (newProduct: Product) => {
-    const updated = [newProduct, ...products];
-    setProducts(updated);
-    Store.saveProducts(updated);
-    await SupabaseClientManager.insertRecord('products', newProduct);
-    showToast(`Product "${newProduct.name}" added`, 'success');
+  // ==========================================
+  // PRODUCTS: CREATE, EDIT, PROGRESS, DELETE
+  // ==========================================
+  const handleSaveProduct = async (product: Product, isEdit: boolean) => {
+    if (isEdit) {
+      const updated = products.map((p) => (p.id === product.id ? product : p));
+      setProducts(updated);
+      Store.saveProducts(updated);
+      await SupabaseClientManager.updateRecord('products', product.id, product);
+      showToast(`Product "${product.name}" updated`, 'success');
+    } else {
+      const updated = [product, ...products];
+      setProducts(updated);
+      Store.saveProducts(updated);
+      await SupabaseClientManager.insertRecord('products', product);
+      showToast(`Product "${product.name}" added`, 'success');
+    }
     syncFromCloud();
   };
 
   const handleDeleteProduct = async (productId: string) => {
+    if (!window.confirm('Are you sure you want to delete this product?')) return;
     const updated = products.filter((p) => p.id !== productId);
     setProducts(updated);
     Store.saveProducts(updated);
@@ -337,18 +372,29 @@ export default function ZeusApp() {
     syncFromCloud();
   };
 
-  // Clients Handlers
-  const handleAddClient = async (newClient: Client) => {
-    const updated = [newClient, ...clients];
-    setClients(updated);
-    Store.saveClients(updated);
-    await SupabaseClientManager.insertRecord('clients', newClient);
-    SupabaseClientManager.logAudit('CLIENT_ADD', currentUser?.email || 'admin', `Added client ${newClient.name}`);
-    showToast(`Client "${newClient.name}" saved`, 'success');
+  // ==========================================
+  // CLIENTS: CREATE, EDIT, DELETE
+  // ==========================================
+  const handleSaveClient = async (client: Client, isEdit: boolean) => {
+    if (isEdit) {
+      const updated = clients.map((c) => (c.id === client.id ? client : c));
+      setClients(updated);
+      Store.saveClients(updated);
+      await SupabaseClientManager.updateRecord('clients', client.id, client);
+      showToast(`Client "${client.name}" updated`, 'success');
+    } else {
+      const updated = [client, ...clients];
+      setClients(updated);
+      Store.saveClients(updated);
+      await SupabaseClientManager.insertRecord('clients', client);
+      SupabaseClientManager.logAudit('CLIENT_ADD', currentUser?.email || 'admin', `Added client ${client.name}`);
+      showToast(`Client "${client.name}" saved`, 'success');
+    }
     syncFromCloud();
   };
 
   const handleDeleteClient = async (clientId: string) => {
+    if (!window.confirm('Are you sure you want to delete this client?')) return;
     const updated = clients.filter((c) => c.id !== clientId);
     setClients(updated);
     Store.saveClients(updated);
@@ -357,18 +403,29 @@ export default function ZeusApp() {
     syncFromCloud();
   };
 
-  // Employees Handlers
-  const handleAddEmployee = async (newEmp: Employee) => {
-    const updated = [newEmp, ...employees];
-    setEmployees(updated);
-    Store.saveEmployees(updated);
-    await SupabaseClientManager.insertRecord('employees', newEmp);
-    SupabaseClientManager.logAudit('EMPLOYEE_ADD', currentUser?.email || 'admin', `Added workforce member ${newEmp.name}`);
-    showToast(`Added ${newEmp.name} to workforce roster`, 'success');
+  // ==========================================
+  // EMPLOYEES: CREATE, EDIT, DELETE
+  // ==========================================
+  const handleSaveEmployee = async (emp: Employee, isEdit: boolean) => {
+    if (isEdit) {
+      const updated = employees.map((e) => (e.id === emp.id ? emp : e));
+      setEmployees(updated);
+      Store.saveEmployees(updated);
+      await SupabaseClientManager.updateRecord('employees', emp.id, emp);
+      showToast(`Updated ${emp.name}`, 'success');
+    } else {
+      const updated = [emp, ...employees];
+      setEmployees(updated);
+      Store.saveEmployees(updated);
+      await SupabaseClientManager.insertRecord('employees', emp);
+      SupabaseClientManager.logAudit('EMPLOYEE_ADD', currentUser?.email || 'admin', `Added workforce member ${emp.name}`);
+      showToast(`Added ${emp.name} to workforce roster`, 'success');
+    }
     syncFromCloud();
   };
 
   const handleDeleteEmployee = async (empId: string) => {
+    if (!window.confirm('Are you sure you want to remove this person?')) return;
     const updated = employees.filter((e) => e.id !== empId);
     setEmployees(updated);
     Store.saveEmployees(updated);
@@ -377,17 +434,28 @@ export default function ZeusApp() {
     syncFromCloud();
   };
 
-  // Documents Handlers
-  const handleAddDocument = async (newDoc: DocumentItem) => {
-    const updated = [newDoc, ...documents];
-    setDocuments(updated);
-    Store.saveDocuments(updated);
-    await SupabaseClientManager.insertRecord('documents', newDoc);
-    showToast(`Document "${newDoc.title}" added`, 'success');
+  // ==========================================
+  // DOCUMENTS: CREATE, EDIT, PIN, DELETE
+  // ==========================================
+  const handleSaveDocument = async (doc: DocumentItem, isEdit: boolean) => {
+    if (isEdit) {
+      const updated = documents.map((d) => (d.id === doc.id ? doc : d));
+      setDocuments(updated);
+      Store.saveDocuments(updated);
+      await SupabaseClientManager.updateRecord('documents', doc.id, doc);
+      showToast(`Document "${doc.title}" updated`, 'success');
+    } else {
+      const updated = [doc, ...documents];
+      setDocuments(updated);
+      Store.saveDocuments(updated);
+      await SupabaseClientManager.insertRecord('documents', doc);
+      showToast(`Document "${doc.title}" added`, 'success');
+    }
     syncFromCloud();
   };
 
   const handleDeleteDocument = async (docId: string) => {
+    if (!window.confirm('Are you sure you want to delete this document?')) return;
     const updated = documents.filter((d) => d.id !== docId);
     setDocuments(updated);
     Store.saveDocuments(updated);
@@ -406,17 +474,28 @@ export default function ZeusApp() {
     showToast('Document pin updated', 'info');
   };
 
-  // Templates Handlers
-  const handleAddTemplate = async (newTpl: TemplateItem) => {
-    const updated = [newTpl, ...templates];
-    setTemplates(updated);
-    Store.saveTemplates(updated);
-    await SupabaseClientManager.insertRecord('templates', newTpl);
-    showToast(`Template "${newTpl.title}" added`, 'success');
+  // ==========================================
+  // TEMPLATES: CREATE, EDIT, DOWNLOAD, DELETE
+  // ==========================================
+  const handleSaveTemplate = async (tpl: TemplateItem, isEdit: boolean) => {
+    if (isEdit) {
+      const updated = templates.map((t) => (t.id === tpl.id ? tpl : t));
+      setTemplates(updated);
+      Store.saveTemplates(updated);
+      await SupabaseClientManager.updateRecord('templates', tpl.id, tpl);
+      showToast(`Template "${tpl.title}" updated`, 'success');
+    } else {
+      const updated = [tpl, ...templates];
+      setTemplates(updated);
+      Store.saveTemplates(updated);
+      await SupabaseClientManager.insertRecord('templates', tpl);
+      showToast(`Template "${tpl.title}" added`, 'success');
+    }
     syncFromCloud();
   };
 
   const handleDeleteTemplate = async (tplId: string) => {
+    if (!window.confirm('Are you sure you want to delete this template?')) return;
     const updated = templates.filter((t) => t.id !== tplId);
     setTemplates(updated);
     Store.saveTemplates(updated);
@@ -437,13 +516,23 @@ export default function ZeusApp() {
     showToast('Template downloaded', 'success');
   };
 
-  // Internships Handlers
-  const handleAddCandidate = async (newCand: InternshipCandidate) => {
-    const updated = [newCand, ...internships];
-    setInternships(updated);
-    Store.saveInternships(updated);
-    await SupabaseClientManager.insertRecord('internships', newCand);
-    showToast(`Candidate ${newCand.candidateName} enrolled`, 'success');
+  // ==========================================
+  // INTERNSHIPS: CREATE, EDIT, STATUS, DELETE
+  // ==========================================
+  const handleSaveCandidate = async (cand: InternshipCandidate, isEdit: boolean) => {
+    if (isEdit) {
+      const updated = internships.map((c) => (c.id === cand.id ? cand : c));
+      setInternships(updated);
+      Store.saveInternships(updated);
+      await SupabaseClientManager.updateRecord('internships', cand.id, cand);
+      showToast(`Updated candidate ${cand.candidateName}`, 'success');
+    } else {
+      const updated = [cand, ...internships];
+      setInternships(updated);
+      Store.saveInternships(updated);
+      await SupabaseClientManager.insertRecord('internships', cand);
+      showToast(`Candidate ${cand.candidateName} enrolled`, 'success');
+    }
     syncFromCloud();
   };
 
@@ -457,6 +546,7 @@ export default function ZeusApp() {
   };
 
   const handleDeleteCandidate = async (candidateId: string) => {
+    if (!window.confirm('Are you sure you want to remove this candidate?')) return;
     const updated = internships.filter((c) => c.id !== candidateId);
     setInternships(updated);
     Store.saveInternships(updated);
@@ -465,22 +555,34 @@ export default function ZeusApp() {
     syncFromCloud();
   };
 
-  // Credentials Handlers
-  const handleAddCredential = async (newCred: CredentialItem) => {
+  // ==========================================
+  // CREDENTIALS: CREATE, EDIT, DELETE
+  // ==========================================
+  const handleSaveCredential = async (cred: CredentialItem, isEdit: boolean) => {
     const enriched: CredentialItem = {
-      ...newCred,
-      updatedBy: currentUser?.name || newCred.updatedBy,
+      ...cred,
+      updatedBy: currentUser?.name || cred.updatedBy,
     };
-    const updated = [enriched, ...credentials];
-    setCredentials(updated);
-    Store.saveCredentials(updated);
-    await SupabaseClientManager.insertRecord('credentials', enriched);
-    SupabaseClientManager.logAudit('KMS_SECRET_STORE', currentUser?.email || 'admin', `Stored secret for ${enriched.title}`);
-    showToast(`Stored credential for ${enriched.title}`, 'success');
+    if (isEdit) {
+      const updated = credentials.map((c) => (c.id === enriched.id ? enriched : c));
+      setCredentials(updated);
+      Store.saveCredentials(updated);
+      await SupabaseClientManager.updateRecord('credentials', enriched.id, enriched);
+      SupabaseClientManager.logAudit('KMS_SECRET_UPDATE', currentUser?.email || 'admin', `Updated secret for ${enriched.title}`);
+      showToast(`Updated credential "${enriched.title}"`, 'success');
+    } else {
+      const updated = [enriched, ...credentials];
+      setCredentials(updated);
+      Store.saveCredentials(updated);
+      await SupabaseClientManager.insertRecord('credentials', enriched);
+      SupabaseClientManager.logAudit('KMS_SECRET_STORE', currentUser?.email || 'admin', `Stored secret for ${enriched.title}`);
+      showToast(`Stored credential for ${enriched.title}`, 'success');
+    }
     syncFromCloud();
   };
 
   const handleDeleteCredential = async (credId: string) => {
+    if (!window.confirm('Are you sure you want to delete this credential from the vault?')) return;
     const updated = credentials.filter((c) => c.id !== credId);
     setCredentials(updated);
     Store.saveCredentials(updated);
@@ -490,17 +592,28 @@ export default function ZeusApp() {
     syncFromCloud();
   };
 
-  // Users Handlers
-  const handleAddUser = async (newUser: User) => {
-    const updated = [newUser, ...users];
-    setUsers(updated);
-    Store.saveUsers(updated);
-    await SupabaseClientManager.insertRecord('users', newUser);
-    showToast(`Authorized ${newUser.name} as ${newUser.role}`, 'success');
+  // ==========================================
+  // USERS: CREATE, EDIT, DELETE
+  // ==========================================
+  const handleSaveUser = async (user: User, isEdit: boolean) => {
+    if (isEdit) {
+      const updated = users.map((u) => (u.id === user.id ? user : u));
+      setUsers(updated);
+      Store.saveUsers(updated);
+      await SupabaseClientManager.updateRecord('users', user.id, user);
+      showToast(`Updated user ${user.name}`, 'success');
+    } else {
+      const updated = [user, ...users];
+      setUsers(updated);
+      Store.saveUsers(updated);
+      await SupabaseClientManager.insertRecord('users', user);
+      showToast(`Authorized ${user.name} as ${user.role}`, 'success');
+    }
     syncFromCloud();
   };
 
   const handleDeleteUser = async (userId: string) => {
+    if (!window.confirm('Are you sure you want to remove this user account?')) return;
     const updated = users.filter((u) => u.id !== userId);
     setUsers(updated);
     Store.saveUsers(updated);
@@ -513,12 +626,15 @@ export default function ZeusApp() {
   const handlePaletteAction = (actionName: string) => {
     switch (actionName) {
       case 'openAddProject':
+        setEditingProject(null);
         setIsAddProjectOpen(true);
         break;
       case 'openAddClient':
+        setEditingClient(null);
         setIsAddClientOpen(true);
         break;
       case 'openAddEmployee':
+        setEditingEmployee(null);
         setIsAddEmployeeOpen(true);
         break;
       case 'openPinModal':
@@ -555,33 +671,36 @@ export default function ZeusApp() {
     );
   }
 
-  // Logged In -> Render Full App Shell
+  // Logged In -> Render Responsive Full App Shell
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex overflow-x-hidden">
       {/* Toast Alert */}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-      {/* Left Sidebar */}
+      {/* Responsive Sidebar (Drawer on Mobile, Fixed on Desktop) */}
       <Sidebar
         activeView={activeView}
         onNavigate={handleNavigate}
         currentUser={currentUser}
         onLogout={handleSignOut}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen lg:h-screen lg:overflow-hidden">
         {/* Top Header */}
         <Header
           activeView={activeView}
           currentUser={currentUser}
+          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onOpenSecurityModal={() => setIsPinModalOpen(true)}
           onLockVault={handleVaultLocked}
         />
 
         {/* Scrollable View Container */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             {activeView === 'dashboard' && (
               <DashboardView
@@ -591,7 +710,14 @@ export default function ZeusApp() {
                 products={products}
                 credentials={credentials}
                 onNavigate={handleNavigate}
-                onOpenAddProduct={() => setIsAddProductOpen(true)}
+                onOpenAddProduct={() => {
+                  setEditingProduct(null);
+                  setIsAddProductOpen(true);
+                }}
+                onEditProduct={(prod) => {
+                  setEditingProduct(prod);
+                  setIsAddProductOpen(true);
+                }}
                 onDeleteProduct={handleDeleteProduct}
                 onOpenUpdateProductProgress={(productId) => {
                   const prod = products.find((p) => p.id === productId);
@@ -603,7 +729,14 @@ export default function ZeusApp() {
             {activeView === 'projects' && (
               <ProjectsView
                 projects={projects}
-                onOpenAddModal={() => setIsAddProjectOpen(true)}
+                onOpenAddModal={() => {
+                  setEditingProject(null);
+                  setIsAddProjectOpen(true);
+                }}
+                onEditProject={(proj) => {
+                  setEditingProject(proj);
+                  setIsAddProjectOpen(true);
+                }}
                 onOpenUpdateProgress={(proj) => setProgressTarget({ type: 'project', item: proj })}
                 onAdvanceStage={handleAdvanceProjectStage}
                 onDeleteProject={handleDeleteProject}
@@ -613,7 +746,14 @@ export default function ZeusApp() {
             {activeView === 'clients' && (
               <ClientsView
                 clients={clients}
-                onOpenAddModal={() => setIsAddClientOpen(true)}
+                onOpenAddModal={() => {
+                  setEditingClient(null);
+                  setIsAddClientOpen(true);
+                }}
+                onEditClient={(cl) => {
+                  setEditingClient(cl);
+                  setIsAddClientOpen(true);
+                }}
                 onDeleteClient={handleDeleteClient}
               />
             )}
@@ -621,7 +761,14 @@ export default function ZeusApp() {
             {activeView === 'employees' && (
               <EmployeesView
                 employees={employees}
-                onOpenAddModal={() => setIsAddEmployeeOpen(true)}
+                onOpenAddModal={() => {
+                  setEditingEmployee(null);
+                  setIsAddEmployeeOpen(true);
+                }}
+                onEditEmployee={(emp) => {
+                  setEditingEmployee(emp);
+                  setIsAddEmployeeOpen(true);
+                }}
                 onDeleteEmployee={handleDeleteEmployee}
               />
             )}
@@ -629,7 +776,14 @@ export default function ZeusApp() {
             {activeView === 'documents' && (
               <DocumentsView
                 documents={documents}
-                onOpenAddModal={() => setIsAddDocumentOpen(true)}
+                onOpenAddModal={() => {
+                  setEditingDocument(null);
+                  setIsAddDocumentOpen(true);
+                }}
+                onEditDocument={(doc) => {
+                  setEditingDocument(doc);
+                  setIsAddDocumentOpen(true);
+                }}
                 onTogglePin={handleToggleDocPin}
                 onDeleteDocument={handleDeleteDocument}
               />
@@ -638,7 +792,14 @@ export default function ZeusApp() {
             {activeView === 'templates' && (
               <TemplatesView
                 templates={templates}
-                onOpenAddModal={() => setIsAddTemplateOpen(true)}
+                onOpenAddModal={() => {
+                  setEditingTemplate(null);
+                  setIsAddTemplateOpen(true);
+                }}
+                onEditTemplate={(tpl) => {
+                  setEditingTemplate(tpl);
+                  setIsAddTemplateOpen(true);
+                }}
                 onDownloadTemplate={handleDownloadTemplate}
                 onDeleteTemplate={handleDeleteTemplate}
               />
@@ -647,7 +808,14 @@ export default function ZeusApp() {
             {activeView === 'internships' && (
               <InternshipsView
                 candidates={internships}
-                onOpenAddModal={() => setIsAddInternOpen(true)}
+                onOpenAddModal={() => {
+                  setEditingCandidate(null);
+                  setIsAddInternOpen(true);
+                }}
+                onEditCandidate={(cand) => {
+                  setEditingCandidate(cand);
+                  setIsAddInternOpen(true);
+                }}
                 onUpdateCandidateStatus={handleUpdateCandidateStatus}
                 onDeleteCandidate={handleDeleteCandidate}
               />
@@ -659,7 +827,14 @@ export default function ZeusApp() {
                 isUnlocked={isVaultUnlocked}
                 onOpenPinModal={() => setIsPinModalOpen(true)}
                 onLockVault={handleVaultLocked}
-                onOpenAddModal={() => setIsAddCredentialOpen(true)}
+                onOpenAddModal={() => {
+                  setEditingCredential(null);
+                  setIsAddCredentialOpen(true);
+                }}
+                onEditCredential={(cred) => {
+                  setEditingCredential(cred);
+                  setIsAddCredentialOpen(true);
+                }}
                 onDeleteCredential={handleDeleteCredential}
                 onShowToast={showToast}
               />
@@ -668,7 +843,14 @@ export default function ZeusApp() {
             {activeView === 'users' && (
               <UsersView
                 users={users}
-                onOpenAddModal={() => setIsAddUserOpen(true)}
+                onOpenAddModal={() => {
+                  setEditingUser(null);
+                  setIsAddUserOpen(true);
+                }}
+                onEditUser={(usr) => {
+                  setEditingUser(usr);
+                  setIsAddUserOpen(true);
+                }}
                 onDeleteUser={handleDeleteUser}
               />
             )}
@@ -676,7 +858,7 @@ export default function ZeusApp() {
         </main>
       </div>
 
-      {/* Global Modals */}
+      {/* Global Create / Edit Modals */}
       <UpdateProgressModal
         isOpen={Boolean(progressTarget)}
         onClose={() => setProgressTarget(null)}
@@ -687,58 +869,94 @@ export default function ZeusApp() {
 
       <AddProductModal
         isOpen={isAddProductOpen}
-        onClose={() => setIsAddProductOpen(false)}
-        onAddProduct={handleAddProduct}
+        onClose={() => {
+          setIsAddProductOpen(false);
+          setEditingProduct(null);
+        }}
+        initialData={editingProduct}
+        onSaveProduct={handleSaveProduct}
       />
 
       <AddProjectModal
         isOpen={isAddProjectOpen}
-        onClose={() => setIsAddProjectOpen(false)}
+        onClose={() => {
+          setIsAddProjectOpen(false);
+          setEditingProject(null);
+        }}
         clients={clients}
-        onAddProject={handleAddProject}
+        initialData={editingProject}
+        onSaveProject={handleSaveProject}
       />
 
       <AddClientModal
         isOpen={isAddClientOpen}
-        onClose={() => setIsAddClientOpen(false)}
-        onAddClient={handleAddClient}
+        onClose={() => {
+          setIsAddClientOpen(false);
+          setEditingClient(null);
+        }}
+        initialData={editingClient}
+        onSaveClient={handleSaveClient}
       />
 
       <AddEmployeeModal
         isOpen={isAddEmployeeOpen}
-        onClose={() => setIsAddEmployeeOpen(false)}
-        onAddEmployee={handleAddEmployee}
+        onClose={() => {
+          setIsAddEmployeeOpen(false);
+          setEditingEmployee(null);
+        }}
+        initialData={editingEmployee}
+        onSaveEmployee={handleSaveEmployee}
       />
 
       <AddDocumentModal
         isOpen={isAddDocumentOpen}
-        onClose={() => setIsAddDocumentOpen(false)}
+        onClose={() => {
+          setIsAddDocumentOpen(false);
+          setEditingDocument(null);
+        }}
         defaultAuthor={currentUser?.name || ''}
-        onAddDocument={handleAddDocument}
+        initialData={editingDocument}
+        onSaveDocument={handleSaveDocument}
       />
 
       <AddTemplateModal
         isOpen={isAddTemplateOpen}
-        onClose={() => setIsAddTemplateOpen(false)}
-        onAddTemplate={handleAddTemplate}
+        onClose={() => {
+          setIsAddTemplateOpen(false);
+          setEditingTemplate(null);
+        }}
+        initialData={editingTemplate}
+        onSaveTemplate={handleSaveTemplate}
       />
 
       <AddCandidateModal
         isOpen={isAddInternOpen}
-        onClose={() => setIsAddInternOpen(false)}
-        onAddCandidate={handleAddCandidate}
+        onClose={() => {
+          setIsAddInternOpen(false);
+          setEditingCandidate(null);
+        }}
+        initialData={editingCandidate}
+        onSaveCandidate={handleSaveCandidate}
       />
 
       <AddCredentialModal
         isOpen={isAddCredentialOpen}
-        onClose={() => setIsAddCredentialOpen(false)}
-        onAddCredential={handleAddCredential}
+        onClose={() => {
+          setIsAddCredentialOpen(false);
+          setEditingCredential(null);
+        }}
+        initialData={editingCredential}
+        onSaveCredential={handleSaveCredential}
       />
 
       <AddUserModal
         isOpen={isAddUserOpen}
-        onClose={() => setIsAddUserOpen(false)}
-        onAddUser={handleAddUser}
+        onClose={() => {
+          setIsAddUserOpen(false);
+          setEditingUser(null);
+        }}
+        initialData={editingUser}
+        onSaveUser={handleSaveUser}
       />
 
       <SecurityPinModal

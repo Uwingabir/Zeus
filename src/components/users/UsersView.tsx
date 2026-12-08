@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   Plus,
   Trash2,
+  Edit3,
   Search,
 } from 'lucide-react';
 import { User } from '@/types';
@@ -12,12 +13,14 @@ import { User } from '@/types';
 interface UsersViewProps {
   users: User[];
   onOpenAddModal: () => void;
+  onEditUser: (user: User) => void;
   onDeleteUser: (userId: string) => void;
 }
 
 export const UsersView: React.FC<UsersViewProps> = ({
   users,
   onOpenAddModal,
+  onEditUser,
   onDeleteUser,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -56,11 +59,11 @@ export const UsersView: React.FC<UsersViewProps> = ({
 
       {/* Registered Users Roster Table */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
             Registered Accounts
           </h3>
-          <div className="relative w-64">
+          <div className="relative w-full sm:w-64">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
@@ -116,13 +119,22 @@ export const UsersView: React.FC<UsersViewProps> = ({
                         @{user.domain}
                       </td>
                       <td className="py-4 px-5 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => onDeleteUser(user.id)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 border border-slate-700/60 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 transition-all"
-                          title="Revoke access"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => onEditUser(user)}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600/30 border border-slate-700/60 hover:border-indigo-500/50 text-slate-300 hover:text-indigo-300 transition-all"
+                            title="Edit user"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => onDeleteUser(user.id)}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 border border-slate-700/60 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 transition-all"
+                            title="Revoke access"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))

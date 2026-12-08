@@ -11,21 +11,21 @@ import {
   Mail,
   MapPin,
   Trash2,
-  CheckCircle2,
-  UserCheck,
-  History,
+  Edit3,
 } from 'lucide-react';
 import { Employee } from '@/types';
 
 interface EmployeesViewProps {
   employees: Employee[];
   onOpenAddModal: () => void;
+  onEditEmployee: (emp: Employee) => void;
   onDeleteEmployee: (empId: string) => void;
 }
 
 export const EmployeesView: React.FC<EmployeesViewProps> = ({
   employees,
   onOpenAddModal,
+  onEditEmployee,
   onDeleteEmployee,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -121,7 +121,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {['All', 'Active', 'Former / Alumni', 'Contractor (Completed)'].map((status) => {
             const isSelected = selectedStatus === status;
             return (
@@ -216,13 +216,22 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
 
                     {/* Actions */}
                     <td className="py-4 px-5 text-right whitespace-nowrap">
-                      <button
-                        onClick={() => onDeleteEmployee(emp.id)}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 border border-slate-700/60 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 transition-all"
-                        title="Remove person"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => onEditEmployee(emp)}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600/30 border border-slate-700/60 hover:border-blue-500/50 text-slate-300 hover:text-blue-300 transition-all"
+                          title="Edit person"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => onDeleteEmployee(emp.id)}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 border border-slate-700/60 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 transition-all"
+                          title="Remove person"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

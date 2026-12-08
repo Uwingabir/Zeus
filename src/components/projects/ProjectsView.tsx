@@ -10,16 +10,16 @@ import {
   Sliders,
   ChevronRight,
   Trash2,
+  Edit3,
   DollarSign,
   Calendar,
-  AlertCircle,
-  CheckCircle2,
 } from 'lucide-react';
 import { Project } from '@/types';
 
 interface ProjectsViewProps {
   projects: Project[];
   onOpenAddModal: () => void;
+  onEditProject: (project: Project) => void;
   onOpenUpdateProgress: (project: Project) => void;
   onAdvanceStage: (projectId: string) => void;
   onDeleteProject: (projectId: string) => void;
@@ -28,6 +28,7 @@ interface ProjectsViewProps {
 export const ProjectsView: React.FC<ProjectsViewProps> = ({
   projects,
   onOpenAddModal,
+  onEditProject,
   onOpenUpdateProgress,
   onAdvanceStage,
   onDeleteProject,
@@ -239,6 +240,13 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     {/* Actions */}
                     <td className="py-4 px-5 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => onEditProject(project)}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600/30 border border-slate-700/60 hover:border-blue-500/50 text-slate-300 hover:text-blue-300 transition-all"
+                          title="Edit Project Details"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
                         <button
                           onClick={() => onOpenUpdateProgress(project)}
                           className="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600/30 border border-slate-700/60 hover:border-indigo-500/50 text-slate-300 hover:text-indigo-300 transition-all"

@@ -1,19 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, Plus, Layers } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Plus, Save, Layers } from 'lucide-react';
 import { Product } from '@/types';
 
 interface AddProductModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddProduct: (product: Product) => void;
+  initialData?: Product | null;
+  onSaveProduct: (product: Product, isEdit: boolean) => void;
 }
 
 export const AddProductModal: React.FC<AddProductModalProps> = ({
   isOpen,
   onClose,
-  onAddProduct,
+  initialData,
+  onSaveProduct,
 }) => {
   const [name, setName] = useState('');
   const [stage, setStage] = useState('Planning');
@@ -23,14 +25,38 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [version, setVersion] = useState('v1.0.0');
   const [description, setDescription] = useState('');
 
+  useEffect(() => {
+    if (isOpen) {
+      if (initialData) {
+        setName(initialData.name || '');
+        setStage(initialData.stage || 'Planning');
+        setProgress(initialData.progress ?? 0);
+        setLead(initialData.lead || '');
+        setCategory(initialData.category || 'Core Platform');
+        setVersion(initialData.version || 'v1.0.0');
+        setDescription(initialData.description || '');
+      } else {
+        setName('');
+        setStage('Planning');
+        setProgress(0);
+        setLead('');
+        setCategory('Core Platform');
+        setVersion('v1.0.0');
+        setDescription('');
+      }
+    }
+  }, [isOpen, initialData]);
+
   if (!isOpen) return null;
+
+  const isEdit = Boolean(initialData);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
-    const newProduct: Product = {
-      id: `prod_${Date.now()}`,
+    const product: Product = {
+      id: initialData?.id || `prod_${Date.now()}`,
       name: name.trim(),
       stage,
       progress,
@@ -38,32 +64,32 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       category: category.trim() || 'General',
       version: version.trim() || 'v1.0.0',
       description: description.trim(),
-      created_at: new Date().toISOString(),
+      created_at: initialData?.created_at || new Date().toISOString(),
     };
 
-    onAddProduct(newProduct);
-    setName('');
-    setStage('Planning');
-    setProgress(0);
-    setLead('');
-    setDescription('');
+    onSaveProduct(product, isEdit);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg rounded-3xl card-premium border border-slate-700/60 shadow-2xl overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl card-premium border border-slate-700/60 shadow-2xl overflow-hidden">
+        <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Add Product</h3>
-              <p className="text-xs text-slate-400">Register a product and track its pipeline stage</p>
+              <h3 className="text-base font-bold text-white">
+                {isEdit ? 'Edit Product' : 'Add Product'}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {isEdit ? 'Update product details and pipeline stage' : 'Register a product and track its pipeline stage'}
+              </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition-colors"
           >
@@ -71,7 +97,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
               Product Name *
@@ -140,7 +166,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
           <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-300">Initial Progress</span>
+              <span className="text-xs font-medium text-slate-300">Progress</span>
               <span className="text-sm font-bold text-indigo-400">{progress}%</span>
             </div>
             <input
@@ -176,7 +202,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
               type="submit"
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all"
             >
-              <Plus className="w-4 h-4" /> Save Product
+              {isEdit ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              {isEdit ? 'Save Changes' : 'Save Product'}
             </button>
           </div>
         </form>

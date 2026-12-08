@@ -1,65 +1,91 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, Plus, Key, ShieldCheck } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Key, ShieldCheck, Save } from 'lucide-react';
 import { CredentialItem } from '@/types';
 
 interface AddCredentialModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddCredential: (cred: CredentialItem) => void;
+  initialData?: CredentialItem | null;
+  onSaveCredential: (cred: CredentialItem, isEdit: boolean) => void;
 }
 
 export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
   isOpen,
   onClose,
-  onAddCredential,
+  initialData,
+  onSaveCredential,
 }) => {
   const [title, setTitle] = useState('');
-  const [service, setService] = useState('Supabase PostgreSQL');
+  const [service, setService] = useState('');
   const [environment, setEnvironment] = useState<CredentialItem['environment']>('Production');
   const [username, setUsername] = useState('');
   const [secret, setSecret] = useState('');
-  const [notes, setNotes] = useState('Rotated every 90 days. AES-256 encrypted.');
+  const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      if (initialData) {
+        setTitle(initialData.title || '');
+        setService(initialData.service || '');
+        setEnvironment(initialData.environment || 'Production');
+        setUsername(initialData.username || '');
+        setSecret(initialData.encryptedSecret || '');
+        setNotes(initialData.notes || '');
+      } else {
+        setTitle('');
+        setService('');
+        setEnvironment('Production');
+        setUsername('');
+        setSecret('');
+        setNotes('');
+      }
+    }
+  }, [isOpen, initialData]);
 
   if (!isOpen) return null;
+
+  const isEdit = Boolean(initialData);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !secret.trim()) return;
 
-    const newCred: CredentialItem = {
-      id: `cred_${Date.now()}`,
+    const cred: CredentialItem = {
+      id: initialData?.id || `cred_${Date.now()}`,
       title: title.trim(),
-      service,
+      service: service.trim() || 'Infrastructure',
       environment,
       username: username.trim() || 'admin',
       encryptedSecret: secret.trim(),
-      notes: notes.trim(),
+      notes: notes.trim() || 'AES-256 protected.',
       lastUpdated: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      updatedBy: 'Authorized User',
-      created_at: new Date().toISOString(),
+      updatedBy: initialData?.updatedBy || 'Authorized User',
+      created_at: initialData?.created_at || new Date().toISOString(),
     };
 
-    onAddCredential(newCred);
+    onSaveCredential(cred, isEdit);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg rounded-3xl card-premium border border-slate-700/60 shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl card-premium border border-slate-700/60 shadow-2xl overflow-hidden">
+        <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
               <Key className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Store Vault Credential</h3>
+              <h3 className="text-base font-bold text-white">
+                {isEdit ? 'Edit Vault Credential' : 'Store Vault Credential'}
+              </h3>
               <p className="text-xs text-slate-400">Encrypted AES-GCM 256-bit institutional vault</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
           >
@@ -67,8 +93,7 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
           </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
               Credential Identifier / Title *
@@ -76,7 +101,7 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
             <input
               type="text"
               required
-              placeholder="e.g. AWS Production S3 & KMS Master Key"
+              placeholder="Enter credential title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
@@ -90,8 +115,8 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
                 type="text"
                 value={service}
                 onChange={(e) => setService(e.target.value)}
-                placeholder="e.g. Supabase, AWS, MTN USSD"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                placeholder="e.g. Database, Cloud, API"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
               />
             </div>
 
@@ -114,10 +139,10 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
               <label className="block text-xs font-medium text-slate-400 mb-1.5">Account / Username</label>
               <input
                 type="text"
-                placeholder="e.g. root@domari-aws"
+                placeholder="Enter username or key ID"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
               />
             </div>
 
@@ -129,7 +154,7 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
                 placeholder="API Key, Token, or Secret"
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
               />
             </div>
           </div>
@@ -138,9 +163,10 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
             <label className="block text-xs font-medium text-slate-400 mb-1.5">Security Policy & Notes</label>
             <input
               type="text"
+              placeholder="Access rules or rotation schedule"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
             />
           </div>
 
@@ -154,9 +180,10 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-black shadow-lg shadow-amber-500/20 flex items-center gap-2 transition-all transform hover:scale-[1.02]"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-black shadow-lg shadow-amber-500/20 flex items-center gap-2 transition-all"
             >
-              <ShieldCheck className="w-4 h-4" /> Vault & Protect
+              {isEdit ? <Save className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
+              {isEdit ? 'Save Changes' : 'Vault & Protect'}
             </button>
           </div>
         </form>
@@ -164,4 +191,3 @@ export const AddCredentialModal: React.FC<AddCredentialModalProps> = ({
     </div>
   );
 };
-

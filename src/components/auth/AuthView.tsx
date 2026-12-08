@@ -96,7 +96,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
           <p className="text-xs text-slate-400 mt-1 font-medium">Enterprise Operations & Intelligence Platform</p>
         </div>
 
-        <div className="p-8 rounded-3xl bg-slate-900/85 border border-slate-800 shadow-2xl backdrop-blur-xl">
+        <div className="p-5 sm:p-8 rounded-3xl bg-slate-900/85 border border-slate-800 shadow-2xl backdrop-blur-xl">
           <div className="flex items-center rounded-2xl bg-slate-950 p-1 border border-slate-800 mb-6">
             <button
               type="button"
@@ -200,7 +200,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, showToast, us
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
                   <input

@@ -11,12 +11,14 @@ import {
   X,
   Plus,
   Trash2,
+  Edit3,
 } from 'lucide-react';
 import { TemplateItem } from '@/types';
 
 interface TemplatesViewProps {
   templates: TemplateItem[];
   onOpenAddModal: () => void;
+  onEditTemplate: (template: TemplateItem) => void;
   onDownloadTemplate: (templateId: string) => void;
   onDeleteTemplate: (templateId: string) => void;
 }
@@ -24,6 +26,7 @@ interface TemplatesViewProps {
 export const TemplatesView: React.FC<TemplatesViewProps> = ({
   templates,
   onOpenAddModal,
+  onEditTemplate,
   onDownloadTemplate,
   onDeleteTemplate,
 }) => {
@@ -89,11 +92,10 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                  isSelected
-                    ? 'bg-amber-600 text-white shadow-md shadow-amber-600/20'
-                    : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${isSelected
+                  ? 'bg-amber-600 text-white shadow-md shadow-amber-600/20'
+                  : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
+                  }`}
               >
                 {cat}
               </button>
@@ -115,21 +117,24 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
           </button>
         </div>
       ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredTemplates.map((tpl) => (
-          <div
-            key={tpl.id}
-            className="p-5 rounded-3xl card-premium border border-slate-800 hover:border-amber-500/40 transition-all flex flex-col justify-between group"
-          >
-            <div>
-              <div className="flex items-start justify-between mb-3">
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
-                  {tpl.format}
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-500 flex items-center gap-1">
-                    <Download className="w-3.5 h-3.5" /> {tpl.downloadsCount} uses
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredTemplates.map((tpl) => (
+            <div
+              key={tpl.id}
+              className="p-5 rounded-3xl card-premium border border-slate-800 hover:border-amber-500/40 transition-all flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-start justify-between mb-3">
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
+                    {tpl.format}
                   </span>
+                  <button
+                    onClick={() => onEditTemplate(tpl)}
+                    className="p-1 text-slate-400 hover:text-amber-300 transition-colors"
+                    title="Edit template"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     onClick={() => onDeleteTemplate(tpl.id)}
                     className="p-1 text-slate-500 hover:text-rose-400 transition-colors"
@@ -138,35 +143,34 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
+
+                <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors">
+                  {tpl.title}
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 line-clamp-2">{tpl.description}</p>
+
+                <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-500">
+                  Category: <span className="text-slate-300 font-medium">{tpl.category}</span>
+                </div>
               </div>
 
-              <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors">
-                {tpl.title}
-              </h3>
-              <p className="text-xs text-slate-400 mt-1 line-clamp-2">{tpl.description}</p>
-
-              <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-500">
-                Category: <span className="text-slate-300 font-medium">{tpl.category}</span>
+              <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between">
+                <button
+                  onClick={() => onDownloadTemplate(tpl.id)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download
+                </button>
+                <button
+                  onClick={() => setPreviewTemplate(tpl)}
+                  className="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-semibold flex items-center gap-1.5 border border-amber-500/30 transition-colors"
+                >
+                  <Eye className="w-3.5 h-3.5" /> Preview
+                </button>
               </div>
             </div>
-
-            <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between">
-              <button
-                onClick={() => onDownloadTemplate(tpl.id)}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" /> Download
-              </button>
-              <button
-                onClick={() => setPreviewTemplate(tpl)}
-                className="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-semibold flex items-center gap-1.5 border border-amber-500/30 transition-colors"
-              >
-                <Eye className="w-3.5 h-3.5" /> Preview
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
       )}
 
       {/* Preview Modal */}

@@ -1,24 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, Plus, FolderKanban, Sliders } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Plus, Save, FolderKanban } from 'lucide-react';
 import { Project, Client } from '@/types';
 
 interface AddProjectModalProps {
   isOpen: boolean;
   onClose: () => void;
   clients: Client[];
-  onAddProject: (project: Project) => void;
+  initialData?: Project | null;
+  onSaveProject: (project: Project, isEdit: boolean) => void;
 }
 
 export const AddProjectModal: React.FC<AddProjectModalProps> = ({
   isOpen,
   onClose,
   clients,
-  onAddProject,
+  initialData,
+  onSaveProject,
 }) => {
   const [name, setName] = useState('');
-  const [client, setClient] = useState(clients[0]?.name || 'Internal');
+  const [client, setClient] = useState('');
   const [stage, setStage] = useState<Project['stage']>('Ideation');
   const [status, setStatus] = useState<Project['status']>('In Progress');
   const [priority, setPriority] = useState<Project['priority']>('Medium');
@@ -27,45 +29,77 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
   const [lead, setLead] = useState('');
   const [completion, setCompletion] = useState(0);
 
+  useEffect(() => {
+    if (isOpen) {
+      if (initialData) {
+        setName(initialData.name || '');
+        setClient(initialData.client || 'Internal');
+        setStage(initialData.stage || 'Ideation');
+        setStatus(initialData.status || 'In Progress');
+        setPriority(initialData.priority || 'Medium');
+        setBudget(initialData.budget || '');
+        setDeadline(initialData.deadline || '');
+        setLead(initialData.lead || '');
+        setCompletion(initialData.completion ?? 0);
+      } else {
+        setName('');
+        setClient(clients[0]?.name || 'Internal');
+        setStage('Ideation');
+        setStatus('In Progress');
+        setPriority('Medium');
+        setBudget('');
+        setDeadline('');
+        setLead('');
+        setCompletion(0);
+      }
+    }
+  }, [isOpen, initialData, clients]);
+
   if (!isOpen) return null;
+
+  const isEdit = Boolean(initialData);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
-    const newProject: Project = {
-      id: `proj_${Date.now()}`,
+    const project: Project = {
+      id: initialData?.id || `proj_${Date.now()}`,
       name: name.trim(),
-      client,
+      client: client.trim() || 'Internal',
       stage,
       status,
       priority,
-      budget,
-      deadline,
-      lead,
+      budget: budget.trim() || '$0',
+      deadline: deadline.trim() || 'TBD',
+      lead: lead.trim() || 'Unassigned',
       completion,
-      created_at: new Date().toISOString(),
+      created_at: initialData?.created_at || new Date().toISOString(),
     };
 
-    onAddProject(newProject);
+    onSaveProject(project, isEdit);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-xl rounded-3xl card-premium border border-slate-700/60 shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-3xl card-premium border border-slate-700/60 shadow-2xl overflow-hidden">
+        <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
               <FolderKanban className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Create New Project</h3>
-              <p className="text-xs text-slate-400">Add an institutional or strategic initiative</p>
+              <h3 className="text-base font-bold text-white">
+                {isEdit ? 'Edit Project' : 'Create New Project'}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {isEdit ? 'Update project details and milestones' : 'Add an institutional or strategic initiative'}
+              </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition-colors"
           >
@@ -73,8 +107,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
           </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
               Project Initiative Name *
@@ -82,7 +115,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             <input
               type="text"
               required
-              placeholder="e.g. FraudShield v3 Multi-Bank Integration"
+              placeholder="Enter project name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
@@ -92,27 +125,30 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1.5">Client / Partner</label>
-              <select
+              <input
+                type="text"
+                list="zeus-clients-datalist"
                 value={client}
                 onChange={(e) => setClient(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
+                placeholder="Select or type client name"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              />
+              <datalist id="zeus-clients-datalist">
                 {clients.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name} ({c.industry})
-                  </option>
+                  <option key={c.id} value={c.name} />
                 ))}
-                <option value="Internal R&D">Internal R&D (Domari Labs)</option>
-              </select>
+                <option value="Internal R&D" />
+              </datalist>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1.5">Lead Executive</label>
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">Project Lead</label>
               <input
                 type="text"
                 value={lead}
                 onChange={(e) => setLead(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                placeholder="Enter lead name"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
               />
             </div>
           </div>
@@ -167,8 +203,8 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                 type="text"
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
-                placeholder="$250,000"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                placeholder="e.g. $50,000"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
               />
             </div>
 
@@ -178,16 +214,15 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                 type="text"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                placeholder="Q4 2026"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                placeholder="e.g. Q4 2026"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
               />
             </div>
           </div>
 
-          {/* Initial Progress with Presets & Slider */}
           <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-300">Initial Progress</span>
+              <span className="text-xs font-medium text-slate-300">Progress</span>
               <span className="text-sm font-bold text-indigo-400">{completion}%</span>
             </div>
             <input
@@ -198,7 +233,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
               onChange={(e) => setCompletion(Number(e.target.value))}
               className="w-full accent-indigo-500 cursor-pointer h-2 bg-slate-800 rounded-lg"
             />
-            <div className="flex gap-2 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1">
               {[0, 10, 20, 50, 100].map((val) => (
                 <button
                   key={val}
@@ -226,9 +261,10 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all transform hover:scale-[1.02]"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all"
             >
-              <Plus className="w-4 h-4" /> Create Project
+              {isEdit ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              {isEdit ? 'Save Changes' : 'Create Project'}
             </button>
           </div>
         </form>
@@ -236,4 +272,3 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
     </div>
   );
 };
-

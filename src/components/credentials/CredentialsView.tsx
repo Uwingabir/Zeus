@@ -14,11 +14,10 @@ import {
   Eye,
   EyeOff,
   Trash2,
+  Edit3,
   Server,
-  RefreshCw,
 } from 'lucide-react';
 import { CredentialItem } from '@/types';
-import { Security } from '@/lib/security';
 
 interface CredentialsViewProps {
   credentials: CredentialItem[];
@@ -26,6 +25,7 @@ interface CredentialsViewProps {
   onOpenPinModal: () => void;
   onLockVault: () => void;
   onOpenAddModal: () => void;
+  onEditCredential: (cred: CredentialItem) => void;
   onDeleteCredential: (credId: string) => void;
   onShowToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
@@ -36,6 +36,7 @@ export const CredentialsView: React.FC<CredentialsViewProps> = ({
   onOpenPinModal,
   onLockVault,
   onOpenAddModal,
+  onEditCredential,
   onDeleteCredential,
   onShowToast,
 }) => {
@@ -124,7 +125,7 @@ export const CredentialsView: React.FC<CredentialsViewProps> = ({
 
       {/* Security Status Banner */}
       <div
-        className={`p-4 rounded-3xl border flex items-center justify-between transition-colors ${
+        className={`p-4 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
           isUnlocked
             ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
             : 'bg-slate-900/90 border-slate-800 text-slate-400'
@@ -172,7 +173,7 @@ export const CredentialsView: React.FC<CredentialsViewProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {['All', 'Production', 'Staging', 'Development'].map((env) => {
             const isSelected = selectedEnv === env;
             return (
@@ -231,10 +232,10 @@ export const CredentialsView: React.FC<CredentialsViewProps> = ({
                     <span className="text-slate-200 font-mono font-medium">{cred.username}</span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-800/60">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-slate-800/60">
                     <span className="text-slate-400">Secret / Token:</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-400 font-mono font-bold text-xs truncate max-w-[170px]">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-amber-400 font-mono font-bold text-xs truncate max-w-[140px] sm:max-w-[180px]">
                         {isRevealed ? cred.encryptedSecret : '••••••••••••••••••••'}
                       </span>
                       <button
@@ -264,13 +265,28 @@ export const CredentialsView: React.FC<CredentialsViewProps> = ({
 
               <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
                 <span>Updated: {cred.lastUpdated}</span>
-                <button
-                  onClick={() => onDeleteCredential(cred.id)}
-                  className="text-slate-500 hover:text-rose-400 transition-colors p-1"
-                  title="Remove credential"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      if (!isUnlocked) {
+                        onOpenPinModal();
+                      } else {
+                        onEditCredential(cred);
+                      }
+                    }}
+                    className="text-slate-400 hover:text-amber-300 transition-colors p-1"
+                    title="Edit credential"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => onDeleteCredential(cred.id)}
+                    className="text-slate-500 hover:text-rose-400 transition-colors p-1"
+                    title="Remove credential"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           );

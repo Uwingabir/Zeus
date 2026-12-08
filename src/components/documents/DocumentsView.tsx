@@ -15,12 +15,14 @@ import {
   Check,
   Plus,
   Trash2,
+  Edit3,
 } from 'lucide-react';
 import { DocumentItem } from '@/types';
 
 interface DocumentsViewProps {
   documents: DocumentItem[];
   onOpenAddModal: () => void;
+  onEditDocument: (doc: DocumentItem) => void;
   onTogglePin: (docId: string) => void;
   onDeleteDocument: (docId: string) => void;
 }
@@ -28,6 +30,7 @@ interface DocumentsViewProps {
 export const DocumentsView: React.FC<DocumentsViewProps> = ({
   documents,
   onOpenAddModal,
+  onEditDocument,
   onTogglePin,
   onDeleteDocument,
 }) => {
@@ -154,6 +157,13 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                     title={doc.isPinned ? 'Unpin Document' : 'Pin Document'}
                   >
                     <Pin className="w-4 h-4 fill-current" />
+                  </button>
+                  <button
+                    onClick={() => onEditDocument(doc)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-slate-800 transition-colors"
+                    title="Edit Document"
+                  >
+                    <Edit3 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => onDeleteDocument(doc.id)}

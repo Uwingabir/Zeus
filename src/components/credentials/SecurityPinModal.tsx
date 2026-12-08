@@ -61,9 +61,9 @@ export const SecurityPinModal: React.FC<SecurityPinModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
       <div
-        className={`w-full max-w-sm rounded-3xl card-premium border border-slate-700/70 shadow-2xl overflow-hidden transition-transform ${
+        className={`w-full max-w-sm max-h-[90vh] flex flex-col rounded-3xl card-premium border border-slate-700/70 shadow-2xl overflow-hidden transition-transform ${
           shake ? 'animate-bounce' : ''
         }`}
       >
